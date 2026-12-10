@@ -662,7 +662,7 @@ class TimeTreeWidgetsPanel:
         line1.Cursor = WinForms.Cursors.Hand
 
         line2 = WinForms.Label()
-        line2.Text = "點擊展開視窗"
+        line2.Text = "雙擊展開視窗"
         line2.Font = Drawing.Font("Microsoft JhengHei UI", 8.5)
         line2.ForeColor = fg_sub
         line2.BackColor = key_color
@@ -733,8 +733,10 @@ class TimeTreeWidgetsPanel:
                 if self._tb_drag_moved:
                     self.cfg["taskbar_x"] = int(self._tb_rel_x)
                     save_config(self.cfg)
-                else:
-                    self.toggle_window()
+
+        def on_mouse_double_click(s, e):
+            if e.Button == WinForms.MouseButtons.Left:
+                self.toggle_window()
 
         def on_mouse_wheel(s, e):
             if len(self._today_events) > 1:
@@ -748,6 +750,7 @@ class TimeTreeWidgetsPanel:
             ctrl.MouseDown += on_mouse_down
             ctrl.MouseMove += on_mouse_move
             ctrl.MouseUp += on_mouse_up
+            ctrl.MouseDoubleClick += on_mouse_double_click
             ctrl.MouseWheel += on_mouse_wheel
 
         tbf.Controls.Add(bar)
@@ -812,10 +815,10 @@ class TimeTreeWidgetsPanel:
             self._tb_line2.Text = "登入後顯示今日行程"
         elif self._today_status == "loading":
             self._tb_line1.Text = "TimeTree 同步今日行程..."
-            self._tb_line2.Text = "點擊展開視窗"
+            self._tb_line2.Text = "雙擊展開視窗"
         elif not self._today_events:
             self._tb_line1.Text = "今天無行程"
-            self._tb_line2.Text = "點擊開啟 TimeTree"
+            self._tb_line2.Text = "雙擊開啟 TimeTree"
         else:
             idx = self._event_idx % len(self._today_events)
             cur = self._today_events[idx]
