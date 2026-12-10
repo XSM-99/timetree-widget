@@ -1,0 +1,69 @@
+# TimeTree Windows 桌面與工作列小工具
+
+輕量級 Windows 11 TimeTree 桌面小工具，內嵌官方網頁版（WebView2），並在工作列上直接顯示**今天的行程、時間與建立者名字**，點擊即可展開視窗新增／編輯行程。
+
+> **隱私說明**：登入狀態與個人行程資料皆保存在本機 `%LOCALAPPDATA%\TimeTreeWidget`，不會寫入專案資料夾或上傳至外部伺服器。
+
+---
+
+## 主要功能
+
+- **工作列今日行程條**
+  - 全透明、與工作列等高，直接顯示今日行程，格式為：`建立者-行程名稱  開始-結束時間`（全天行程顯示 `全天`）。
+  - 滑鼠停在行程條範圍內，**滾輪上下捲動**即可切換今天的各個行程。
+  - **左鍵點擊**展開／隱藏 TimeTree 主視窗；**按住左右拖曳**可移到工作列任意空白處並自動記憶位置。
+  - 全螢幕看影片或玩遊戲時自動隱藏；右鍵可手動同步、移到左側／右側、隱藏或結束程式。
+- **標準可縮放主視窗**
+  - 支援最小化、最大化、拖曳縮放與位置記憶，預設縮放 110% 方便閱讀。
+  - 按 `X` 會縮小至系統匣並自動將 WebView2 切換為低記憶體休眠模式（`MemoryUsageTargetLevel.Low` + `TrySuspendAsync`），大幅降低待機記憶體佔用。
+- **快捷鍵與系統匣**
+  - 全域快捷鍵：`Alt + W` 或 `Ctrl + Alt + T` 一鍵切換顯示／隱藏。
+  - 系統匣右鍵選單支援：立即同步今日行程、畫面縮放（90%–130%）、視窗總是置頂、開機自動啟動。
+- **原生啟動器（`launcher.cs`）**
+  - 可編譯為無黑窗的 `TimeTree小工具.exe`，並直接釘選到 Windows 工作列；重複點擊時會透過 Named Event 毫秒級切換視窗。
+
+---
+
+## 系統需求
+
+- Windows 10 / Windows 11（需已安裝 Microsoft Edge WebView2 Runtime，Windows 11 預設內建）
+- Python 3.10+
+
+---
+
+## 安裝與啟動方式
+
+### 1. 下載專案並建立虛擬環境
+
+```powershell
+git clone https://github.com/XSM-99/timetree-widget.git
+cd timetree-widget
+python -m venv .venv
+.\.venv\Scripts\pip.exe install -r requirements.txt
+```
+
+### 2. 編譯原生無黑窗啟動檔（選用，推薦）
+
+使用 Windows 內建的 C# 編譯器編譯 `TimeTree小工具.exe`（可釘選到工作列）：
+
+```powershell
+C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /target:winexe /optimize+ /win32icon:timetree_widget.ico /out:TimeTree小工具.exe launcher.cs
+```
+
+編譯完成後直接雙擊 `TimeTree小工具.exe` 即可啟動（若不編譯，也可以直接執行 `.\.venv\Scripts\pythonw.exe app.py`）。
+
+### 3. 登入 TimeTree
+
+首次開啟時在視窗內登入你的 TimeTree 帳號，登入狀態會自動記住；之後只需登入一次，工作列便會自動同步目前開啟行事曆的今日行程。
+
+---
+
+## 檔案結構
+
+| 檔案 | 說明 |
+| :--- | :--- |
+| `app.py` | 主程式（WebView2 視窗、工作列行程條、行程同步、系統匣與快捷鍵） |
+| `launcher.cs` | 輕量 C# 啟動器原始碼（無黑窗啟動與單一實例切換） |
+| `timetree_widget.ico` | 應用程式與系統匣圖示 |
+| `requirements.txt` | Python 相依套件清單 |
+| `.gitignore` | 排除 `.venv/`、`__pycache__/` 與編譯產物 |
