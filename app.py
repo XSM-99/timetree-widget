@@ -1,5 +1,6 @@
 import ctypes
 import ctypes.wintypes as wintypes
+import datetime
 import json
 import os
 import sys
@@ -7,6 +8,14 @@ import threading
 import time
 import winreg
 from pathlib import Path
+
+# Trim unused Chromium features & renderer count in WebView2 before initialization
+os.environ.setdefault(
+    "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+    "--renderer-process-limit=1 --process-per-site --disk-cache-size=16777216 "
+    "--disable-extensions --disable-component-update --disable-background-networking "
+    "--disable-features=Translate,BackForwardCache,MediaRouter,OptimizationHints",
+)
 
 import clr
 clr.AddReference("System.Windows.Forms")
@@ -296,6 +305,40 @@ EXTRACT_TODAY_EVENTS_JS = r"""
 })();
 """
 
+WATCH_EVENTS_JS = r"""
+(function() {
+  if (window.__ttEventWatcherInstalled) return true;
+  const anchor = document.querySelector('[data-drop-cell-date]') || document.querySelector('#root') || document.body;
+  if (!anchor) return false;
+  const fk = Object.keys(anchor).find(k => k.startsWith('__reactFiber'));
+  let f = fk ? anchor[fk] : null;
+  let qc = null;
+  for (let d = 0; d < 80 && f; d++, f = f.return) {
+    const p = f.memoizedProps;
+    if (p && p.client && typeof p.client.getQueryCache === 'function') {
+      qc = p.client.getQueryCache();
+      break;
+    }
+  }
+  if (!qc || typeof qc.subscribe !== 'function') return false;
+  window.__ttEventWatcherInstalled = true;
+  let timer = null;
+  qc.subscribe((evt) => {
+    const k = evt && evt.query && evt.query.queryKey;
+    if (Array.isArray(k) && k[0] === 'sqlite' && k[1] === 'events') {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        if (window.pywebview && window.pywebview.api && window.pywebview.api.on_events_changed) {
+          window.pywebview.api.on_events_changed();
+        }
+      }, 400);
+    }
+  });
+  return true;
+})();
+"""
+
 def ensure_single_instance():
     mutex = kernel32.CreateMutexW(None, False, "Local\\TimeTreeDesktopWidgetMutex_v1")
     last_error = kernel32.GetLastError()
@@ -477,6 +520,14 @@ def make_tool_window(hwnd: int, no_activate: bool = False):
         pass
 
 
+class JsApi:
+    def __init__(self, app: "TimeTreeWidgetsPanel"):
+        self._app = app
+
+    def on_events_changed(self):
+        self._app.refresh_today_events()
+
+
 class TimeTreeWidgetsPanel:
     def __init__(self):
         self.cfg = load_config()
@@ -486,7 +537,8 @@ class TimeTreeWidgetsPanel:
         self.hotkey_thread_id = None
         self._toggle_event = None
         self._initialized = False
-        self._suspended = False
+        self._last_sync_date = datetime.date.today()
+        self._api = JsApi(self)
 
         # Live Taskbar Agenda Widget state
         self._tb_form = None
@@ -518,6 +570,7 @@ class TimeTreeWidgetsPanel:
         self.window = webview.create_window(
             title=APP_TITLE,
             url=TIMETREE_URL,
+            js_api=self._api,
             x=int(x),
             y=int(y),
             width=int(w),
@@ -525,6 +578,7 @@ class TimeTreeWidgetsPanel:
             min_size=(400, 480),
             resizable=True,
             frameless=False,
+            hidden=True,
             on_top=bool(self.cfg.get("on_top", False)),
             text_select=True,
             zoomable=True,
@@ -608,12 +662,13 @@ class TimeTreeWidgetsPanel:
         widget_w = max(260, min(440, int(self.cfg.get("taskbar_width", 300))))
 
         saved_x = self.cfg.get("taskbar_x")
-        if saved_x is None or saved_x < 0 or saved_x > tb_w - 80:
+        if saved_x is None:
             rel_x = 168
             if rel_x + widget_w > tb_w - 200:
                 rel_x = 12
         else:
-            rel_x = int(saved_x)
+            # Always preserve user's saved position (clamp rather than resetting to 168 on DPI/boot shifts)
+            rel_x = max(4, min(tb_w - widget_w - 4, int(saved_x)))
         self._tb_rel_x = rel_x
 
         light = is_light_taskbar()
@@ -648,8 +703,12 @@ class TimeTreeWidgetsPanel:
         end_bar.Location = Drawing.Point(widget_w - 7, (widget_h - end_bar.Height) // 2)
         end_bar.BackColor = Drawing.Color.FromArgb(145, 165, 156) if light else Drawing.Color.FromArgb(72, 92, 84)
 
-        # Two-line compact agenda text (line 1: event + start-end time, line 2: count & scroll hint)
+        # Two-line compact agenda text vertically centered inside widget_h (DPI-safe for 48px/60px/72px taskbars)
         text_w = widget_w - 28
+        h1 = max(22, int(round(widget_h * 0.50)))
+        h2 = max(16, int(round(widget_h * 0.34)))
+        top_pad = max(2, (widget_h - (h1 + h2)) // 2)
+
         line1 = WinForms.Label()
         line1.Text = "TimeTree 載入今日行程..."
         line1.Font = Drawing.Font("Microsoft JhengHei UI", 11.0, Drawing.FontStyle.Bold)
@@ -657,8 +716,9 @@ class TimeTreeWidgetsPanel:
         line1.BackColor = key_color
         line1.AutoSize = False
         line1.AutoEllipsis = True
-        line1.Location = Drawing.Point(14, 2)
-        line1.Size = Drawing.Size(text_w, 24)
+        line1.TextAlign = Drawing.ContentAlignment.MiddleLeft
+        line1.Location = Drawing.Point(14, top_pad)
+        line1.Size = Drawing.Size(text_w, h1)
         line1.Cursor = WinForms.Cursors.Hand
 
         line2 = WinForms.Label()
@@ -668,8 +728,9 @@ class TimeTreeWidgetsPanel:
         line2.BackColor = key_color
         line2.AutoSize = False
         line2.AutoEllipsis = True
-        line2.Location = Drawing.Point(14, 26)
-        line2.Size = Drawing.Size(text_w, 19)
+        line2.TextAlign = Drawing.ContentAlignment.MiddleLeft
+        line2.Location = Drawing.Point(14, top_pad + h1)
+        line2.Size = Drawing.Size(text_w, h2)
         line2.Cursor = WinForms.Cursors.Hand
 
         # Right-click context menu on taskbar widget
@@ -680,7 +741,7 @@ class TimeTreeWidgetsPanel:
             item.Click += lambda s, e: fn()
             ctx.Items.Add(item)
 
-        add_ctx_item("立即更新今日行程", lambda: self.refresh_today_events(force_resume=True))
+        add_ctx_item("立即更新今日行程", self.refresh_today_events)
         add_ctx_item("移到工作列左側", lambda: self.move_taskbar_widget("left"))
         add_ctx_item("移到工作列右側", lambda: self.move_taskbar_widget("right"))
         add_ctx_item("隱藏工作列行程條", self.toggle_taskbar_widget)
@@ -761,6 +822,7 @@ class TimeTreeWidgetsPanel:
         hitf.Show()
         tbf.Show()
         self._attach_to_taskbar_owner_ui(hitf, tbf)
+        self._position_taskbar_widget_ui(rel_x)
 
         if not bool(self.cfg.get("taskbar_widget", True)):
             tbf.Hide()
@@ -787,6 +849,9 @@ class TimeTreeWidgetsPanel:
             tray_hwnd = user32.FindWindowW("Shell_TrayWnd", None)
             if tray_hwnd and tray_hwnd != self._tb_parent_hwnd:
                 self._attach_to_taskbar_owner_ui(self._tb_hit_form, self._tb_form)
+                saved = self.cfg.get("taskbar_x")
+                if saved is not None:
+                    self._position_taskbar_widget_ui(int(saved))
             if self._tb_hit_form is not None and not self._tb_hit_form.IsDisposed:
                 if not self._tb_hit_form.Visible:
                     self._tb_hit_form.Show()
@@ -829,17 +894,11 @@ class TimeTreeWidgetsPanel:
             else:
                 self._tb_line2.Text = f"今日 {total} 個行程 ({idx + 1}/{total}) ⇅"
 
-    def refresh_today_events(self, force_resume: bool = False):
+    def refresh_today_events(self):
         def worker():
             try:
                 if not self.window or self.quitting:
                     return
-                if self._suspended and not force_resume:
-                    return
-                was_suspended = self._suspended
-                if was_suspended:
-                    self._resume_webview()
-                    time.sleep(0.35)
                 raw = self.window.evaluate_js(EXTRACT_TODAY_EVENTS_JS)
                 if raw:
                     data = json.loads(raw) if isinstance(raw, str) else raw
@@ -850,27 +909,51 @@ class TimeTreeWidgetsPanel:
                         self._today_events = [str(x) for x in evts if str(x).strip()]
                         if self._event_idx >= len(self._today_events):
                             self._event_idx = 0
+                        if status == "ok":
+                            self._last_sync_date = datetime.date.today()
                         self._ui(self._render_taskbar_text_ui)
-                if was_suspended and not self.quitting:
-                    self._suspend_webview()
             except Exception:
                 pass
 
         threading.Thread(target=worker, daemon=True).start()
 
+    def _install_event_watcher(self):
+        try:
+            if self.window and not self.quitting:
+                self.window.evaluate_js(WATCH_EVENTS_JS)
+        except Exception:
+            pass
+
     def _events_poll_loop(self):
-        # Quick settle checks during initial load (covers multi-calendar sync), then gentle 3-minute sync
+        # Quick settle checks during initial load (covers multi-calendar sync), then enter low-memory mode if hidden
         for delay in (2.0, 2.5, 3.5):
             if self.quitting:
                 return
             time.sleep(delay)
+            self._install_event_watcher()
             self.refresh_today_events()
+        time.sleep(1.0)
+        if not self.quitting and self.form is not None and not self.form.IsDisposed and not self.form.Visible:
+            self._set_low_memory(True)
+        ticks = 0
         while not self.quitting:
-            for _ in range(180):
+            for _ in range(30):
                 if self.quitting:
                     return
                 time.sleep(1.0)
-            self.refresh_today_events()
+            ticks += 1
+            today = datetime.date.today()
+            if today != self._last_sync_date:
+                # Midnight rollover (including cross-month): reload if month changed, then sync
+                prev_date = self._last_sync_date
+                self._last_sync_date = today
+                if today.month != prev_date.month or today.year != prev_date.year:
+                    self.go_home()
+                    time.sleep(4.5)
+                    self._install_event_watcher()
+                self.refresh_today_events()
+            elif ticks % 6 == 0:
+                self.refresh_today_events()
 
     def move_taskbar_widget(self, side: str):
         def do_move():
@@ -921,46 +1004,27 @@ class TimeTreeWidgetsPanel:
 
         self._ui(init_ui)
 
-    def _suspend_webview(self):
-        def do_suspend():
+    def _set_low_memory(self, low: bool):
+        def apply():
             f = self.form
             wv = getattr(f, "webview", None) if f is not None and not f.IsDisposed else None
             cwv = getattr(wv, "CoreWebView2", None) if wv is not None else None
-            if cwv is not None:
+            if cwv is not None and hasattr(cwv, "MemoryUsageTargetLevel"):
                 try:
-                    if hasattr(cwv, "MemoryUsageTargetLevel"):
-                        cwv.MemoryUsageTargetLevel = type(cwv.MemoryUsageTargetLevel).Low
-                    wv.Visible = False
-                    cwv.TrySuspendAsync()
-                    self._suspended = True
+                    enum_t = type(cwv.MemoryUsageTargetLevel)
+                    cwv.MemoryUsageTargetLevel = enum_t.Low if low else enum_t.Normal
                 except Exception:
                     pass
-            try:
-                psapi.EmptyWorkingSet(kernel32.GetCurrentProcess())
-            except Exception:
-                pass
-
-        self._ui(do_suspend)
-
-    def _resume_webview(self):
-        def do_resume():
-            f = self.form
-            wv = getattr(f, "webview", None) if f is not None and not f.IsDisposed else None
-            cwv = getattr(wv, "CoreWebView2", None) if wv is not None else None
-            if cwv is not None:
+            if low:
                 try:
-                    if hasattr(cwv, "MemoryUsageTargetLevel"):
-                        cwv.MemoryUsageTargetLevel = type(cwv.MemoryUsageTargetLevel).Normal
-                    wv.Visible = True
-                    cwv.Resume()
+                    psapi.EmptyWorkingSet(kernel32.GetCurrentProcess())
                 except Exception:
                     pass
-            self._suspended = False
 
-        self._ui(do_resume)
+        self._ui(apply)
 
     def show_window(self):
-        self._resume_webview()
+        self._set_low_memory(False)
 
         def do_show():
             f = self.form
@@ -975,7 +1039,6 @@ class TimeTreeWidgetsPanel:
 
     def hide_window(self):
         self._capture_geometry()
-        # Sync latest events once before hiding & suspending WebView2 to save RAM
         self.refresh_today_events()
 
         def do_hide():
@@ -984,7 +1047,7 @@ class TimeTreeWidgetsPanel:
                 f.Hide()
 
         self._ui(do_hide)
-        threading.Timer(0.6, lambda: None if self.quitting or (self.form and not self.form.IsDisposed and self.form.Visible) else self._suspend_webview()).start()
+        threading.Timer(0.6, lambda: None if self.quitting or (self.form and not self.form.IsDisposed and self.form.Visible) else self._set_low_memory(True)).start()
 
     def toggle_window(self):
         is_vis = [False]
@@ -1024,7 +1087,7 @@ class TimeTreeWidgetsPanel:
     def _on_loaded(self):
         self._ensure_initialized()
         self.apply_zoom(self.cfg.get("zoom", 1.10))
-        threading.Timer(2.0, self.refresh_today_events).start()
+        threading.Timer(2.0, lambda: (self._install_event_watcher(), self.refresh_today_events())).start()
 
     def apply_zoom(self, zoom: float):
         self.cfg["zoom"] = float(zoom)
@@ -1143,7 +1206,7 @@ class TimeTreeWidgetsPanel:
                 lambda icon, item: self.toggle_window(),
                 default=True,
             ),
-            pystray.MenuItem("立即同步工作列今日行程", lambda icon, item: self.refresh_today_events(force_resume=True)),
+            pystray.MenuItem("立即同步工作列今日行程", lambda icon, item: self.refresh_today_events()),
             pystray.MenuItem("回到行事曆首頁", lambda icon, item: self.go_home()),
             pystray.MenuItem("重新整理", lambda icon, item: self.reload_page()),
             pystray.Menu.SEPARATOR,
