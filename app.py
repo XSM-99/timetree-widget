@@ -49,6 +49,7 @@ DEFAULT_CONFIG = {
     "taskbar_widget": True,
     "taskbar_x": None,
     "taskbar_width": 300,
+    "dock_to_tray": True,
 }
 
 # Win32 constants
@@ -94,6 +95,8 @@ user32.SetWindowPos.argtypes = [
 user32.SetWindowPos.restype = wintypes.BOOL
 user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
 user32.FindWindowW.restype = wintypes.HWND
+user32.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
+user32.FindWindowExW.restype = wintypes.HWND
 user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
 user32.GetWindowRect.restype = wintypes.BOOL
 user32.SetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.HWND]
@@ -380,6 +383,19 @@ def get_taskbar_rect():
     return screen.Left, screen.Bottom - tb_h, screen.Right, screen.Bottom
 
 
+def get_tray_notify_left():
+    tray_hwnd = user32.FindWindowW("Shell_TrayWnd", None)
+    if not tray_hwnd:
+        return None
+    notify_hwnd = user32.FindWindowExW(tray_hwnd, 0, "TrayNotifyWnd", None)
+    if not notify_hwnd:
+        return None
+    r = wintypes.RECT()
+    if user32.GetWindowRect(notify_hwnd, ctypes.byref(r)) and r.left > 0:
+        return int(r.left)
+    return None
+
+
 def is_light_taskbar():
     try:
         with winreg.OpenKey(
@@ -655,6 +671,18 @@ class TimeTreeWidgetsPanel:
             self._tb_hit_form.Location = pt
         self._tb_form.Location = pt
 
+    def _dock_next_to_tray_ui(self):
+        if self._tb_form is None or self._tb_form.IsDisposed:
+            return False
+        notify_left = get_tray_notify_left()
+        if notify_left is None:
+            return False
+        tb_l, _, _, _ = get_taskbar_rect()
+        target_rel_x = (notify_left - tb_l) - int(self._tb_form.Width) - 8
+        if abs(target_rel_x - self._tb_rel_x) >= 2:
+            self._position_taskbar_widget_ui(target_rel_x)
+        return True
+
     def _create_taskbar_widget_ui(self):
         if self._tb_form is not None and not self._tb_form.IsDisposed:
             return
@@ -665,14 +693,17 @@ class TimeTreeWidgetsPanel:
         widget_h = tb_h
         widget_w = max(260, min(440, int(self.cfg.get("taskbar_width", 300))))
 
-        saved_x = self.cfg.get("taskbar_x")
-        if saved_x is None:
-            rel_x = 168
-            if rel_x + widget_w > tb_w - 200:
-                rel_x = 12
+        notify_left = get_tray_notify_left() if bool(self.cfg.get("dock_to_tray", True)) else None
+        if notify_left is not None:
+            rel_x = max(4, min(tb_w - widget_w - 4, (notify_left - tb_left) - widget_w - 8))
         else:
-            # Always preserve user's saved position (clamp rather than resetting to 168 on DPI/boot shifts)
-            rel_x = max(4, min(tb_w - widget_w - 4, int(saved_x)))
+            saved_x = self.cfg.get("taskbar_x")
+            if saved_x is None:
+                rel_x = 168
+                if rel_x + widget_w > tb_w - 200:
+                    rel_x = 12
+            else:
+                rel_x = max(4, min(tb_w - widget_w - 4, int(saved_x)))
         self._tb_rel_x = rel_x
 
         light = is_light_taskbar()
@@ -746,6 +777,7 @@ class TimeTreeWidgetsPanel:
             ctx.Items.Add(item)
 
         add_ctx_item("立即更新今日行程", self.refresh_today_events)
+        add_ctx_item("緊貼系統匣左側（自動跟隨）", self.enable_dock_to_tray)
         add_ctx_item("移到工作列左側", lambda: self.move_taskbar_widget("left"))
         add_ctx_item("移到工作列右側", lambda: self.move_taskbar_widget("right"))
         add_ctx_item("隱藏工作列行程條", self.toggle_taskbar_widget)
@@ -781,6 +813,7 @@ class TimeTreeWidgetsPanel:
             if e.Button == WinForms.MouseButtons.Left:
                 self._tb_dragging = True
                 self._tb_drag_moved = False
+                self._tb_snapped_to_tray = False
                 self._tb_drag_start_x = WinForms.Cursor.Position.X
                 self._tb_drag_orig_x = self._tb_rel_x
 
@@ -790,14 +823,28 @@ class TimeTreeWidgetsPanel:
                 if abs(dx) > 5:
                     self._tb_drag_moved = True
                 if self._tb_drag_moved:
-                    self._position_taskbar_widget_ui(self._tb_drag_orig_x + dx)
+                    raw_x = self._tb_drag_orig_x + dx
+                    notify_left = get_tray_notify_left()
+                    snapped = False
+                    if notify_left is not None:
+                        tb_l, _, _, _ = get_taskbar_rect()
+                        dock_x = (notify_left - tb_l) - int(tbf.Width) - 8
+                        if abs(raw_x - dock_x) <= 36:
+                            raw_x = dock_x
+                            snapped = True
+                    self._tb_snapped_to_tray = snapped
+                    end_bar.BackColor = accent_hover if snapped else accent_green
+                    self._position_taskbar_widget_ui(raw_x)
 
         def on_mouse_up(s, e):
             if e.Button == WinForms.MouseButtons.Left and self._tb_dragging:
                 self._tb_dragging = False
                 if self._tb_drag_moved:
+                    self.cfg["dock_to_tray"] = bool(getattr(self, "_tb_snapped_to_tray", False))
                     self.cfg["taskbar_x"] = int(self._tb_rel_x)
                     save_config(self.cfg)
+                    if self.tray:
+                        self.tray.update_menu()
 
         def on_mouse_double_click(s, e):
             if e.Button == WinForms.MouseButtons.Left:
@@ -853,9 +900,14 @@ class TimeTreeWidgetsPanel:
             tray_hwnd = user32.FindWindowW("Shell_TrayWnd", None)
             if tray_hwnd and tray_hwnd != self._tb_parent_hwnd:
                 self._attach_to_taskbar_owner_ui(self._tb_hit_form, self._tb_form)
-                saved = self.cfg.get("taskbar_x")
-                if saved is not None:
-                    self._position_taskbar_widget_ui(int(saved))
+                if bool(self.cfg.get("dock_to_tray", True)):
+                    self._dock_next_to_tray_ui()
+                else:
+                    saved = self.cfg.get("taskbar_x")
+                    if saved is not None:
+                        self._position_taskbar_widget_ui(int(saved))
+            elif bool(self.cfg.get("dock_to_tray", True)) and not self._tb_dragging:
+                self._dock_next_to_tray_ui()
             if self._tb_hit_form is not None and not self._tb_hit_form.IsDisposed:
                 if not self._tb_hit_form.Visible:
                     self._tb_hit_form.Show()
@@ -959,10 +1011,27 @@ class TimeTreeWidgetsPanel:
             elif ticks % 6 == 0:
                 self.refresh_today_events()
 
+    def enable_dock_to_tray(self):
+        self.cfg["dock_to_tray"] = True
+        save_config(self.cfg)
+        self._ui(self._dock_next_to_tray_ui)
+        if self.tray:
+            self.tray.update_menu()
+
+    def toggle_dock_to_tray(self):
+        new_val = not bool(self.cfg.get("dock_to_tray", True))
+        self.cfg["dock_to_tray"] = new_val
+        save_config(self.cfg)
+        if new_val:
+            self._ui(self._dock_next_to_tray_ui)
+        if self.tray:
+            self.tray.update_menu()
+
     def move_taskbar_widget(self, side: str):
         def do_move():
             if self._tb_form is None or self._tb_form.IsDisposed:
                 return
+            self.cfg["dock_to_tray"] = False
             l, t, r, b = get_taskbar_rect()
             tb_w = max(400, r - l)
             if side == "left":
@@ -972,6 +1041,8 @@ class TimeTreeWidgetsPanel:
             self._position_taskbar_widget_ui(rel_x)
             self.cfg["taskbar_x"] = int(self._tb_rel_x)
             save_config(self.cfg)
+            if self.tray:
+                self.tray.update_menu()
 
         self._ui(do_move)
 
@@ -1217,6 +1288,11 @@ class TimeTreeWidgetsPanel:
                 "顯示工作列今日行程小工具",
                 lambda icon, item: self.toggle_taskbar_widget(),
                 checked=lambda item: bool(self.cfg.get("taskbar_widget", True)),
+            ),
+            pystray.MenuItem(
+                "緊貼系統匣左側（自動跟隨）",
+                lambda icon, item: self.toggle_dock_to_tray(),
+                checked=lambda item: bool(self.cfg.get("dock_to_tray", True)),
             ),
             pystray.MenuItem("工作列行程條移到左側", lambda icon, item: self.move_taskbar_widget("left")),
             pystray.MenuItem("工作列行程條移到右側", lambda icon, item: self.move_taskbar_widget("right")),
