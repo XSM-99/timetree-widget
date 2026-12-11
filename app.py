@@ -1033,9 +1033,8 @@ class TimeTreeWidgetsPanel:
         def do_show():
             f = self.form
             if f is not None and not f.IsDisposed:
+                f.WindowState = WinForms.FormWindowState.Maximized
                 f.Show()
-                if f.WindowState == WinForms.FormWindowState.Minimized:
-                    f.WindowState = WinForms.FormWindowState.Normal
                 f.Activate()
                 user32.SetForegroundWindow(f.Handle.ToInt64())
 
