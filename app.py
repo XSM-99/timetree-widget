@@ -568,6 +568,7 @@ class TimeTreeWidgetsPanel:
         self._tb_rel_x = 168
         self._tb_line1 = None
         self._tb_line2 = None
+        self._tb_end_bar = None
         self._tb_keep_top_timer = None
         self._tb_dragging = False
         self._tb_drag_moved = False
@@ -883,6 +884,7 @@ class TimeTreeWidgetsPanel:
         self._tb_form = tbf
         self._tb_line1 = line1
         self._tb_line2 = line2
+        self._tb_end_bar = end_bar
 
         # Keep synced with Shell_TrayWnd (re-attach if Explorer restarts, auto-hide on fullscreen)
         keep_timer = WinForms.Timer()
@@ -928,6 +930,37 @@ class TimeTreeWidgetsPanel:
         keep_timer.Start()
         self._tb_keep_top_timer = keep_timer
 
+    def _sync_taskbar_width_ui(self):
+        if self._tb_form is None or self._tb_form.IsDisposed or self._tb_line1 is None:
+            return
+        tb_l, _, tb_r, _ = get_taskbar_rect()
+        tb_w = max(400, tb_r - tb_l)
+        base_w = max(260, min(440, int(self.cfg.get("taskbar_width", 300))))
+        max_w = min(680, max(base_w, tb_w // 2))
+
+        max_text_w = 0
+        for ev in self._today_events:
+            sz = WinForms.TextRenderer.MeasureText(ev, self._tb_line1.Font)
+            if sz.Width > max_text_w:
+                max_text_w = int(sz.Width)
+        target_w = max(base_w, min(max_w, max_text_w + 36))
+
+        if int(self._tb_form.Width) == target_w:
+            return
+        h = int(self._tb_form.Height)
+        self._tb_form.Size = Drawing.Size(target_w, h)
+        if self._tb_hit_form is not None and not self._tb_hit_form.IsDisposed:
+            self._tb_hit_form.Size = Drawing.Size(target_w, h)
+        text_w = target_w - 28
+        self._tb_line1.Size = Drawing.Size(text_w, int(self._tb_line1.Height))
+        self._tb_line2.Size = Drawing.Size(text_w, int(self._tb_line2.Height))
+        if self._tb_end_bar is not None and not self._tb_end_bar.IsDisposed:
+            self._tb_end_bar.Location = Drawing.Point(target_w - 7, int(self._tb_end_bar.Location.Y))
+
+        if bool(self.cfg.get("dock_to_tray", True)) and self._dock_next_to_tray_ui():
+            return
+        self._position_taskbar_widget_ui(self._tb_rel_x)
+
     def _render_taskbar_text_ui(self):
         if self._tb_line1 is None or self._tb_line1.IsDisposed:
             return
@@ -967,7 +1000,7 @@ class TimeTreeWidgetsPanel:
                             self._event_idx = 0
                         if status == "ok":
                             self._last_sync_date = datetime.date.today()
-                        self._ui(self._render_taskbar_text_ui)
+                        self._ui(lambda: (self._sync_taskbar_width_ui(), self._render_taskbar_text_ui()))
             except Exception:
                 pass
 
