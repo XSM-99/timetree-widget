@@ -322,6 +322,10 @@ WATCH_EVENTS_JS = r"""
   }
   if (!qc || typeof qc.subscribe !== 'function') return false;
   window.__ttEventWatcherInstalled = true;
+  // Auto-reload when network reconnects (e.g. Wi-Fi switch or wake from sleep) so live sync self-heals
+  window.addEventListener('online', () => {
+    setTimeout(() => { window.location.reload(); }, 2000);
+  });
   let timer = null;
   qc.subscribe((evt) => {
     const k = evt && evt.query && evt.query.queryKey;
