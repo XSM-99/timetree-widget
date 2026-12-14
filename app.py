@@ -50,6 +50,16 @@ DEFAULT_CONFIG = {
     "taskbar_x": None,
     "taskbar_width": 300,
     "dock_to_tray": True,
+    "auto_width": True,
+    "show_creator": True,
+    "show_time": True,
+    "show_all_day": True,
+    "show_count_line": True,
+    "show_borders": True,
+    "font_size": 11.0,
+    "accent_color": "#2ECC87",
+    "text_color": "",
+    "subtext_color": "",
 }
 
 # Win32 constants
@@ -287,12 +297,10 @@ EXTRACT_TODAY_EVENTS_JS = r"""
       const rawId = ev.id != null ? String(ev.id) : '';
       const baseId = rawId.includes('_') ? rawId.split('_')[0] : rawId;
       const creator = authorByEventId[rawId] || authorByEventId[baseId] || '';
-      const titled = creator ? `${creator}-${title}` : title;
-      const full = `${titled}  ${timeLabel}`;
-      const uniq = rawId + '|' + full;
+      const uniq = rawId + '|' + creator + '|' + title + '|' + timeLabel;
       if (!seen.has(uniq)) {
         seen.add(uniq);
-        todayItems.push({ isAllDay, sortKey, text: full });
+        todayItems.push({ isAllDay, sortKey, creator, title, time: timeLabel });
       }
     }
 
@@ -301,7 +309,16 @@ EXTRACT_TODAY_EVENTS_JS = r"""
       return a.sortKey.localeCompare(b.sortKey);
     });
 
-    return JSON.stringify({ status: 'ok', date: iso, events: todayItems.map(x => x.text).slice(0, 15) });
+    return JSON.stringify({
+      status: 'ok',
+      date: iso,
+      events: todayItems.slice(0, 15).map(x => ({
+        creator: x.creator,
+        title: x.title,
+        time: x.time,
+        isAllDay: x.isAllDay,
+      })),
+    });
   } catch (e) {
     return JSON.stringify({ status: 'error', events: [] });
   }
@@ -342,6 +359,267 @@ WATCH_EVENTS_JS = r"""
       }, 400);
     }
   });
+  return true;
+})();
+"""
+
+SETTINGS_FAB_JS = r"""
+(function() {
+  if (document.getElementById('tt-settings-fab')) return true;
+  const refBtn = document.querySelector('button[aria-label="行事曆設定"]')
+    || document.querySelector('[data-test-id="sidebar-notice-button"]')
+    || document.querySelector('[data-test-id="sidebar-activity-button"]');
+
+  const btn = document.createElement('button');
+  btn.id = 'tt-settings-fab';
+  btn.type = 'button';
+  btn.title = '工具列設定選項';
+  btn.setAttribute('aria-label', '工具列設定選項');
+
+  if (refBtn && refBtn.parentElement) {
+    // Walk up if refBtn is wrapped in a single-item container so we append at the very bottom of the right toolbar
+    let bar = refBtn.parentElement;
+    if (bar.children.length === 1 && bar.parentElement && bar.parentElement.children.length > 1) {
+      bar = bar.parentElement;
+    }
+    btn.innerHTML = '<span style="font-size:18px;line-height:1;">⚙</span><span style="font-size:9.5px;line-height:1.15;margin-top:2px;text-align:center;">工具列<br>設定選項</span>';
+    btn.style.cssText = [
+      'width:60px', 'height:60px', 'display:flex', 'flex-direction:column',
+      'align-items:center', 'justify-content:center', 'padding:0', 'margin:0',
+      'background:transparent', 'border:none', 'color:#2ECC87', 'cursor:pointer',
+      'font-family:"Microsoft JhengHei UI","Segoe UI",sans-serif', 'font-weight:600',
+      'box-sizing:border-box', 'flex-shrink:0', 'transition:background 0.12s',
+    ].join(';');
+    btn.onmouseenter = () => { btn.style.background = 'rgba(46,204,135,0.14)'; };
+    btn.onmouseleave = () => { btn.style.background = 'transparent'; };
+    btn.onclick = () => {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.open_settings_overlay) {
+        window.pywebview.api.open_settings_overlay();
+      }
+    };
+    bar.appendChild(btn);
+    return true;
+  }
+  return false;
+})();
+"""
+
+SETTINGS_OVERLAY_JS = r"""
+(function() {
+  const existing = document.getElementById('tt-settings-backdrop');
+  if (existing) { existing.remove(); return true; }
+
+  const style = document.getElementById('tt-settings-style') || document.createElement('style');
+  style.id = 'tt-settings-style';
+  style.textContent = `
+    #tt-settings-backdrop {
+      position: fixed; inset: 0; z-index: 2147483647;
+      background: rgba(15, 20, 25, 0.48); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      font-family: "Microsoft JhengHei UI", "Segoe UI", sans-serif;
+    }
+    #tt-settings-card {
+      width: 440px; max-width: 92vw; max-height: 88vh; overflow-y: auto;
+      background: #1e2227; color: #eef2f0; border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+      padding: 18px 20px 16px; box-sizing: border-box; font-size: 13px;
+    }
+    .tt-s-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .tt-s-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .tt-s-dot { width: 10px; height: 10px; border-radius: 50%; background: #2ECC87; }
+    .tt-s-close {
+      background: transparent !important; border: none !important; color: #9aa6a0 !important;
+      font-size: 16px !important; line-height: 1 !important; cursor: pointer !important;
+      width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important;
+      padding: 0 !important; margin: 0 !important; flex-shrink: 0 !important;
+      border-radius: 6px !important; display: flex !important;
+      align-items: center !important; justify-content: center !important; box-sizing: border-box !important;
+    }
+    .tt-s-close:hover { background: rgba(255,255,255,0.12) !important; color: #fff !important; }
+    .tt-s-sec {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
+    }
+    .tt-s-sec h4 { margin: 0 0 8px; font-size: 12px; color: #8fb8a6; font-weight: 600; letter-spacing: 0.4px; }
+    .tt-s-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+    .tt-s-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
+    .tt-s-chk { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; color: #eef2f0; }
+    #tt-settings-card input[type="checkbox"] {
+      appearance: checkbox !important; -webkit-appearance: checkbox !important;
+      accent-color: #2ECC87 !important; width: 16px !important; height: 16px !important;
+      min-width: 16px !important; min-height: 16px !important;
+      opacity: 1 !important; position: static !important; margin: 0 !important;
+      display: inline-block !important; visibility: visible !important;
+      border: 1px solid rgba(255,255,255,0.45) !important; cursor: pointer !important;
+    }
+    .tt-s-num {
+      width: 72px; background: #14171a !important; color: #fff !important;
+      border: 1px solid rgba(255,255,255,0.25) !important;
+      border-radius: 6px; padding: 3px 6px; font-size: 13px;
+      appearance: auto !important; -webkit-appearance: auto !important;
+    }
+    .tt-s-color-wrap { display: flex; align-items: center; gap: 6px; }
+    .tt-s-color {
+      width: 34px !important; height: 24px !important; border: 1px solid rgba(255,255,255,0.25) !important;
+      border-radius: 4px; background: transparent; cursor: pointer; padding: 0;
+      appearance: auto !important; -webkit-appearance: auto !important;
+    }
+    .tt-s-btn {
+      background: rgba(255,255,255,0.08); color: #e5ece8; border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer;
+    }
+    .tt-s-btn:hover { background: rgba(255,255,255,0.15); }
+    .tt-s-btn.active {
+      background: rgba(46,204,135,0.22) !important;
+      border-color: #2ECC87 !important;
+      color: #6ff0b4 !important;
+      font-weight: 600;
+    }
+    .tt-s-btn.primary { background: #2ECC87; color: #0e1a14; border-color: #2ECC87; font-weight: 600; }
+    .tt-s-btn.primary:hover { background: #3ad994; }
+    .tt-s-foot { display: flex; justify-content: space-between; margin-top: 12px; }
+  `;
+  if (!style.parentNode) (document.head || document.documentElement).appendChild(style);
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'tt-settings-backdrop';
+  backdrop.innerHTML = `
+    <div id="tt-settings-card">
+      <div class="tt-s-head">
+        <div class="tt-s-title"><span class="tt-s-dot"></span>TimeTree 小工具設定</div>
+        <button class="tt-s-close" id="tt-s-x" title="關閉 (Esc)">✕</button>
+      </div>
+
+      <div class="tt-s-sec">
+        <h4>顯示內容</h4>
+        <div class="tt-s-grid">
+          <label class="tt-s-chk"><input type="checkbox" data-k="show_creator">建立者名字 (XX-行程)</label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="show_time">起訖時間</label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="show_all_day">全天行程</label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="show_count_line">第二行行程數</label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="show_borders">左右範圍邊線</label>
+        </div>
+      </div>
+
+      <div class="tt-s-sec">
+        <h4>外觀與顏色</h4>
+        <div class="tt-s-row">
+          <span>邊線強調色</span>
+          <div class="tt-s-color-wrap"><input type="color" class="tt-s-color" data-c="accent_color"></div>
+        </div>
+        <div class="tt-s-row">
+          <span>主行程字色</span>
+          <div class="tt-s-color-wrap">
+            <input type="color" class="tt-s-color" data-c="text_color">
+            <button class="tt-s-btn" data-auto="text_color">自動</button>
+          </div>
+        </div>
+        <div class="tt-s-row">
+          <span>副標題字色</span>
+          <div class="tt-s-color-wrap">
+            <input type="color" class="tt-s-color" data-c="subtext_color">
+            <button class="tt-s-btn" data-auto="subtext_color">自動</button>
+          </div>
+        </div>
+        <div class="tt-s-row">
+          <span>字體大小 (pt)</span>
+          <input type="number" class="tt-s-num" data-n="font_size" min="8.5" max="16" step="0.5">
+        </div>
+      </div>
+
+      <div class="tt-s-sec">
+        <h4>位置與尺寸</h4>
+        <div class="tt-s-grid" style="margin-bottom:8px;">
+          <label class="tt-s-chk"><input type="checkbox" data-k="taskbar_widget">顯示工作列行程條</label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="dock_to_tray">磁吸緊貼系統匣 ^</label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="auto_width">依最長行程自動加寬</label>
+        </div>
+        <div class="tt-s-row">
+          <span>基礎寬度 (px)</span>
+          <div class="tt-s-color-wrap">
+            <input type="number" class="tt-s-num" data-n="taskbar_width" min="220" max="480" step="10">
+            <button class="tt-s-btn" data-act="move_left">移到左側</button>
+            <button class="tt-s-btn" data-act="dock_tray">貼齊系統匣</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tt-s-sec">
+        <h4>主視窗與系統</h4>
+        <div class="tt-s-row">
+          <span>網頁縮放 (%)</span>
+          <input type="number" class="tt-s-num" data-n="zoom_pct" min="80" max="150" step="5">
+        </div>
+        <div class="tt-s-grid" style="margin-top:6px;">
+          <label class="tt-s-chk"><input type="checkbox" data-k="on_top">視窗總是置頂</label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="autostart">開機自動啟動</label>
+        </div>
+      </div>
+
+      <div class="tt-s-foot">
+        <button class="tt-s-btn" id="tt-s-reset">恢復預設值</button>
+        <button class="tt-s-btn primary" id="tt-s-done">完成</button>
+      </div>
+    </div>
+  `;
+  document.documentElement.appendChild(backdrop);
+
+  const close = () => {
+    document.removeEventListener('keydown', onKey);
+    backdrop.remove();
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+  backdrop.querySelector('#tt-s-x').onclick = close;
+  backdrop.querySelector('#tt-s-done').onclick = close;
+
+  const api = window.pywebview && window.pywebview.api;
+  function fill(s) {
+    backdrop.querySelectorAll('input[data-k]').forEach(el => { el.checked = !!s[el.dataset.k]; });
+    backdrop.querySelectorAll('input[data-c]').forEach(el => {
+      const k = el.dataset.c;
+      el.value = s[k] || s['default_' + k] || '#2ECC87';
+    });
+    backdrop.querySelector('input[data-n="font_size"]').value = s.font_size;
+    backdrop.querySelector('input[data-n="taskbar_width"]').value = s.taskbar_width;
+    backdrop.querySelector('input[data-n="zoom_pct"]').value = Math.round((s.zoom || 1.1) * 100);
+    backdrop.querySelectorAll('button[data-act]').forEach(btn => {
+      const act = btn.dataset.act;
+      const isActive = (act === 'dock_tray' && s.position_mode === 'tray')
+        || (act === 'move_left' && s.position_mode === 'left');
+      btn.classList.toggle('active', isActive);
+    });
+  }
+
+  if (api) {
+    api.get_settings().then(fill);
+    backdrop.querySelectorAll('input[data-k]').forEach(el => {
+      el.onchange = () => api.update_settings({ [el.dataset.k]: el.checked }).then(fill);
+    });
+    backdrop.querySelectorAll('input[data-c]').forEach(el => {
+      el.oninput = () => api.update_settings({ [el.dataset.c]: el.value });
+    });
+    backdrop.querySelectorAll('button[data-auto]').forEach(btn => {
+      btn.onclick = () => api.update_settings({ [btn.dataset.auto]: '' }).then(fill);
+    });
+    backdrop.querySelector('input[data-n="font_size"]').onchange = (e) => {
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v)) api.update_settings({ font_size: v });
+    };
+    backdrop.querySelector('input[data-n="taskbar_width"]').onchange = (e) => {
+      const v = parseInt(e.target.value, 10);
+      if (!isNaN(v)) api.update_settings({ taskbar_width: v });
+    };
+    backdrop.querySelector('input[data-n="zoom_pct"]').onchange = (e) => {
+      const v = parseInt(e.target.value, 10);
+      if (!isNaN(v)) api.update_settings({ zoom: v / 100.0 });
+    };
+    backdrop.querySelectorAll('button[data-act]').forEach(btn => {
+      btn.onclick = () => api.run_action(btn.dataset.act).then(fill);
+    });
+    backdrop.querySelector('#tt-s-reset').onclick = () => api.reset_settings().then(fill);
+  }
   return true;
 })();
 """
@@ -534,6 +812,26 @@ def set_autostart(enabled: bool):
         pass
 
 
+def parse_hex_color(hex_str: str, fallback: Drawing.Color) -> Drawing.Color:
+    if not hex_str or not isinstance(hex_str, str):
+        return fallback
+    s = hex_str.strip().lstrip("#")
+    if len(s) == 6:
+        try:
+            return Drawing.Color.FromArgb(int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16))
+        except Exception:
+            pass
+    return fallback
+
+
+def color_to_hex(c: Drawing.Color) -> str:
+    return f"#{c.R:02X}{c.G:02X}{c.B:02X}"
+
+
+def brighten_color(c: Drawing.Color, delta: int = 28) -> Drawing.Color:
+    return Drawing.Color.FromArgb(min(255, c.R + delta), min(255, c.G + delta), min(255, c.B + delta))
+
+
 def make_tool_window(hwnd: int, no_activate: bool = False):
     try:
         ex = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
@@ -549,6 +847,28 @@ class JsApi:
 
     def on_events_changed(self):
         self._app.refresh_today_events()
+
+    def open_settings_overlay(self):
+        self._app.open_settings()
+
+    def get_settings(self):
+        return self._app.get_settings_payload()
+
+    def update_settings(self, patch):
+        if isinstance(patch, dict):
+            self._app.apply_settings_patch(patch)
+        return self._app.get_settings_payload()
+
+    def reset_settings(self):
+        self._app.reset_settings()
+        return self._app.get_settings_payload()
+
+    def run_action(self, name: str):
+        if name == "move_left":
+            self._app.move_taskbar_widget("left")
+        elif name == "dock_tray":
+            self._app.enable_dock_to_tray()
+        return self._app.get_settings_payload()
 
 
 class TimeTreeWidgetsPanel:
@@ -571,6 +891,7 @@ class TimeTreeWidgetsPanel:
         self._tb_rel_x = 168
         self._tb_line1 = None
         self._tb_line2 = None
+        self._tb_bar = None
         self._tb_end_bar = None
         self._tb_keep_top_timer = None
         self._tb_dragging = False
@@ -578,6 +899,7 @@ class TimeTreeWidgetsPanel:
         self._tb_drag_start_x = 0
         self._tb_drag_orig_x = 0
         self._today_status = "loading"
+        self._today_raw_events = []
         self._today_events = []
         self._event_idx = 0
         self._pid = os.getpid()
@@ -712,10 +1034,15 @@ class TimeTreeWidgetsPanel:
 
         light = is_light_taskbar()
         key_color = Drawing.Color.FromArgb(242, 244, 246) if light else Drawing.Color.FromArgb(24, 26, 28)
-        fg_main = Drawing.Color.FromArgb(18, 22, 26) if light else Drawing.Color.FromArgb(250, 252, 251)
-        fg_sub = Drawing.Color.FromArgb(72, 82, 92) if light else Drawing.Color.FromArgb(188, 202, 196)
-        accent_green = Drawing.Color.FromArgb(46, 204, 135)
-        accent_hover = Drawing.Color.FromArgb(72, 232, 160)
+        default_fg_main = Drawing.Color.FromArgb(18, 22, 26) if light else Drawing.Color.FromArgb(250, 252, 251)
+        default_fg_sub = Drawing.Color.FromArgb(72, 82, 92) if light else Drawing.Color.FromArgb(188, 202, 196)
+        fg_main = parse_hex_color(self.cfg.get("text_color", ""), default_fg_main)
+        fg_sub = parse_hex_color(self.cfg.get("subtext_color", ""), default_fg_sub)
+        accent_green = parse_hex_color(self.cfg.get("accent_color", "#2ECC87"), Drawing.Color.FromArgb(46, 204, 135))
+        accent_hover = brighten_color(accent_green, 28)
+        self._tb_accent = accent_green
+        self._tb_accent_hover = accent_hover
+        self._tb_end_bar_normal = Drawing.Color.FromArgb(145, 165, 156) if light else Drawing.Color.FromArgb(72, 92, 84)
 
         tbf = WinForms.Form()
         tbf.FormBorderStyle = getattr(WinForms.FormBorderStyle, "None")
@@ -780,6 +1107,7 @@ class TimeTreeWidgetsPanel:
             item.Click += lambda s, e: fn()
             ctx.Items.Add(item)
 
+        add_ctx_item("設定...", self.open_settings)
         add_ctx_item("立即更新今日行程", self.refresh_today_events)
         add_ctx_item("緊貼系統匣左側（自動跟隨）", self.enable_dock_to_tray)
         add_ctx_item("移到工作列左側", lambda: self.move_taskbar_widget("left"))
@@ -802,16 +1130,14 @@ class TimeTreeWidgetsPanel:
         hitf.Cursor = WinForms.Cursors.Hand
         hitf.ContextMenuStrip = ctx
 
-        end_bar_normal = end_bar.BackColor
-
         def on_enter(s, e):
-            bar.BackColor = accent_hover
-            end_bar.BackColor = accent_green
+            bar.BackColor = self._tb_accent_hover
+            end_bar.BackColor = self._tb_accent
 
         def on_leave(s, e):
             if not self._tb_dragging:
-                bar.BackColor = accent_green
-                end_bar.BackColor = end_bar_normal
+                bar.BackColor = self._tb_accent
+                end_bar.BackColor = self._tb_end_bar_normal
 
         def on_mouse_down(s, e):
             if e.Button == WinForms.MouseButtons.Left:
@@ -837,7 +1163,7 @@ class TimeTreeWidgetsPanel:
                             raw_x = dock_x
                             snapped = True
                     self._tb_snapped_to_tray = snapped
-                    end_bar.BackColor = accent_hover if snapped else accent_green
+                    end_bar.BackColor = self._tb_accent_hover if snapped else self._tb_accent
                     self._position_taskbar_widget_ui(raw_x)
 
         def on_mouse_up(s, e):
@@ -887,7 +1213,9 @@ class TimeTreeWidgetsPanel:
         self._tb_form = tbf
         self._tb_line1 = line1
         self._tb_line2 = line2
+        self._tb_bar = bar
         self._tb_end_bar = end_bar
+        self._apply_taskbar_style_ui()
 
         # Keep synced with Shell_TrayWnd (re-attach if Explorer restarts, auto-hide on fullscreen)
         keep_timer = WinForms.Timer()
@@ -933,20 +1261,93 @@ class TimeTreeWidgetsPanel:
         keep_timer.Start()
         self._tb_keep_top_timer = keep_timer
 
+    def _format_today_events(self):
+        show_creator = bool(self.cfg.get("show_creator", True))
+        show_time = bool(self.cfg.get("show_time", True))
+        show_all_day = bool(self.cfg.get("show_all_day", True))
+        formatted = []
+        for item in self._today_raw_events:
+            if isinstance(item, dict):
+                if item.get("isAllDay") and not show_all_day:
+                    continue
+                title = str(item.get("title") or "").strip()
+                if not title:
+                    continue
+                creator = str(item.get("creator") or "").strip()
+                time_str = str(item.get("time") or "").strip()
+                text = f"{creator}-{title}" if (show_creator and creator) else title
+                if show_time and time_str:
+                    text = f"{text}  {time_str}"
+                formatted.append(text)
+            elif str(item).strip():
+                formatted.append(str(item).strip())
+        self._today_events = formatted
+        if self._event_idx >= len(self._today_events):
+            self._event_idx = 0
+
+    def _apply_taskbar_style_ui(self):
+        if self._tb_form is None or self._tb_form.IsDisposed or self._tb_line1 is None:
+            return
+        light = is_light_taskbar()
+        default_fg_main = Drawing.Color.FromArgb(18, 22, 26) if light else Drawing.Color.FromArgb(250, 252, 251)
+        default_fg_sub = Drawing.Color.FromArgb(72, 82, 92) if light else Drawing.Color.FromArgb(188, 202, 196)
+        fg_main = parse_hex_color(self.cfg.get("text_color", ""), default_fg_main)
+        fg_sub = parse_hex_color(self.cfg.get("subtext_color", ""), default_fg_sub)
+        accent = parse_hex_color(self.cfg.get("accent_color", "#2ECC87"), Drawing.Color.FromArgb(46, 204, 135))
+        self._tb_accent = accent
+        self._tb_accent_hover = brighten_color(accent, 28)
+
+        font_sz = max(8.5, min(16.0, float(self.cfg.get("font_size", 11.0))))
+        sub_sz = max(7.5, round(font_sz - 2.5, 1))
+        self._tb_line1.Font = Drawing.Font("Microsoft JhengHei UI", font_sz, Drawing.FontStyle.Bold)
+        self._tb_line1.ForeColor = fg_main
+        self._tb_line2.Font = Drawing.Font("Microsoft JhengHei UI", sub_sz)
+        self._tb_line2.ForeColor = fg_sub
+
+        show_line2 = bool(self.cfg.get("show_count_line", True))
+        self._tb_line2.Visible = show_line2
+        widget_h = int(self._tb_form.Height)
+        text_w = int(self._tb_form.Width) - 28
+        if show_line2:
+            h1 = max(22, int(round(widget_h * 0.50)))
+            h2 = max(16, int(round(widget_h * 0.34)))
+            top_pad = max(2, (widget_h - (h1 + h2)) // 2)
+            self._tb_line1.Location = Drawing.Point(14, top_pad)
+            self._tb_line1.Size = Drawing.Size(text_w, h1)
+            self._tb_line2.Location = Drawing.Point(14, top_pad + h1)
+            self._tb_line2.Size = Drawing.Size(text_w, h2)
+        else:
+            self._tb_line1.Location = Drawing.Point(14, 0)
+            self._tb_line1.Size = Drawing.Size(text_w, widget_h)
+
+        show_borders = bool(self.cfg.get("show_borders", True))
+        if self._tb_bar is not None and not self._tb_bar.IsDisposed:
+            self._tb_bar.BackColor = accent
+            self._tb_bar.Visible = show_borders
+        if self._tb_end_bar is not None and not self._tb_end_bar.IsDisposed:
+            self._tb_end_bar.BackColor = self._tb_end_bar_normal
+            self._tb_end_bar.Visible = show_borders
+
+        self._sync_taskbar_width_ui()
+        self._render_taskbar_text_ui()
+
     def _sync_taskbar_width_ui(self):
         if self._tb_form is None or self._tb_form.IsDisposed or self._tb_line1 is None:
             return
         tb_l, _, tb_r, _ = get_taskbar_rect()
         tb_w = max(400, tb_r - tb_l)
-        base_w = max(260, min(440, int(self.cfg.get("taskbar_width", 300))))
+        base_w = max(220, min(480, int(self.cfg.get("taskbar_width", 300))))
         max_w = min(680, max(base_w, tb_w // 2))
 
-        max_text_w = 0
-        for ev in self._today_events:
-            sz = WinForms.TextRenderer.MeasureText(ev, self._tb_line1.Font)
-            if sz.Width > max_text_w:
-                max_text_w = int(sz.Width)
-        target_w = max(base_w, min(max_w, max_text_w + 36))
+        if bool(self.cfg.get("auto_width", True)):
+            max_text_w = 0
+            for ev in self._today_events:
+                sz = WinForms.TextRenderer.MeasureText(ev, self._tb_line1.Font)
+                if sz.Width > max_text_w:
+                    max_text_w = int(sz.Width)
+            target_w = max(base_w, min(max_w, max_text_w + 36))
+        else:
+            target_w = base_w
 
         if int(self._tb_form.Width) == target_w:
             return
@@ -998,9 +1399,8 @@ class TimeTreeWidgetsPanel:
                     evts = data.get("events", [])
                     if isinstance(evts, list):
                         self._today_status = status
-                        self._today_events = [str(x) for x in evts if str(x).strip()]
-                        if self._event_idx >= len(self._today_events):
-                            self._event_idx = 0
+                        self._today_raw_events = evts
+                        self._format_today_events()
                         if status == "ok":
                             self._last_sync_date = datetime.date.today()
                         self._ui(lambda: (self._sync_taskbar_width_ui(), self._render_taskbar_text_ui()))
@@ -1013,6 +1413,7 @@ class TimeTreeWidgetsPanel:
         try:
             if self.window and not self.quitting:
                 self.window.evaluate_js(WATCH_EVENTS_JS)
+                self.window.evaluate_js(SETTINGS_FAB_JS)
         except Exception:
             pass
 
@@ -1102,6 +1503,101 @@ class TimeTreeWidgetsPanel:
         self._ui(do_vis)
         if self.tray:
             self.tray.update_menu()
+
+    # ------------------------------------------------------------------
+    # In-Browser Settings Overlay (reuses main TimeTree window, no extra OS window)
+    # ------------------------------------------------------------------
+    def get_settings_payload(self):
+        light = is_light_taskbar()
+        dock = bool(self.cfg.get("dock_to_tray", True))
+        pos_mode = "tray" if dock else ("left" if int(self._tb_rel_x) <= 220 else "custom")
+        return {
+            "show_creator": bool(self.cfg.get("show_creator", True)),
+            "show_time": bool(self.cfg.get("show_time", True)),
+            "show_all_day": bool(self.cfg.get("show_all_day", True)),
+            "show_count_line": bool(self.cfg.get("show_count_line", True)),
+            "show_borders": bool(self.cfg.get("show_borders", True)),
+            "accent_color": str(self.cfg.get("accent_color", "#2ECC87") or "#2ECC87"),
+            "text_color": str(self.cfg.get("text_color", "")),
+            "subtext_color": str(self.cfg.get("subtext_color", "")),
+            "default_accent_color": "#2ECC87",
+            "default_text_color": "#12161A" if light else "#FAFCFB",
+            "default_subtext_color": "#48525C" if light else "#BCCAC4",
+            "font_size": float(self.cfg.get("font_size", 11.0)),
+            "taskbar_widget": bool(self.cfg.get("taskbar_widget", True)),
+            "dock_to_tray": dock,
+            "position_mode": pos_mode,
+            "auto_width": bool(self.cfg.get("auto_width", True)),
+            "taskbar_width": int(self.cfg.get("taskbar_width", 300)),
+            "zoom": float(self.cfg.get("zoom", 1.10)),
+            "on_top": bool(self.cfg.get("on_top", False)),
+            "autostart": is_autostart_enabled(),
+        }
+
+    def apply_settings_patch(self, patch: dict):
+        if "autostart" in patch:
+            set_autostart(bool(patch["autostart"]))
+        if "zoom" in patch:
+            z = max(0.80, min(1.50, float(patch["zoom"])))
+            self.apply_zoom(z)
+        if "on_top" in patch:
+            val = bool(patch["on_top"])
+            self.cfg["on_top"] = val
+            self._ui(lambda: setattr(self.form, "TopMost", val) if (self.form and not self.form.IsDisposed) else None)
+        for k in (
+            "show_creator", "show_time", "show_all_day", "show_count_line",
+            "show_borders", "taskbar_widget", "dock_to_tray", "auto_width",
+        ):
+            if k in patch:
+                self.cfg[k] = bool(patch[k])
+        for k in ("accent_color", "text_color", "subtext_color"):
+            if k in patch:
+                self.cfg[k] = str(patch[k] or "")
+        if "font_size" in patch:
+            self.cfg["font_size"] = max(8.5, min(16.0, float(patch["font_size"])))
+        if "taskbar_width" in patch:
+            self.cfg["taskbar_width"] = max(220, min(480, int(patch["taskbar_width"])))
+
+        save_config(self.cfg)
+        self._format_today_events()
+
+        def apply_ui():
+            vis = bool(self.cfg.get("taskbar_widget", True))
+            if self._tb_hit_form is not None and not self._tb_hit_form.IsDisposed:
+                self._tb_hit_form.Show() if vis else self._tb_hit_form.Hide()
+            if self._tb_form is not None and not self._tb_form.IsDisposed:
+                self._tb_form.Show() if vis else self._tb_form.Hide()
+            if bool(self.cfg.get("dock_to_tray", True)):
+                self._dock_next_to_tray_ui()
+            self._apply_taskbar_style_ui()
+
+        self._ui(apply_ui)
+        if self.tray:
+            self.tray.update_menu()
+
+    def reset_settings(self):
+        self.apply_settings_patch({
+            k: DEFAULT_CONFIG[k]
+            for k in (
+                "show_creator", "show_time", "show_all_day", "show_count_line",
+                "show_borders", "font_size", "accent_color", "text_color",
+                "subtext_color", "taskbar_width", "auto_width", "dock_to_tray",
+                "taskbar_widget", "zoom", "on_top",
+            )
+        })
+
+    def open_settings(self):
+        self.show_window()
+
+        def inject():
+            time.sleep(0.15)
+            try:
+                if self.window and not self.quitting:
+                    self.window.evaluate_js(SETTINGS_OVERLAY_JS)
+            except Exception:
+                pass
+
+        threading.Thread(target=inject, daemon=True).start()
 
     # ------------------------------------------------------------------
     # Standard Resizable Main Window Controls
@@ -1316,6 +1812,7 @@ class TimeTreeWidgetsPanel:
                 lambda icon, item: self.toggle_window(),
                 default=True,
             ),
+            pystray.MenuItem("設定...", lambda icon, item: self.open_settings()),
             pystray.MenuItem("立即同步工作列今日行程", lambda icon, item: self.refresh_today_events()),
             pystray.MenuItem("回到行事曆首頁", lambda icon, item: self.go_home()),
             pystray.MenuItem("重新整理", lambda icon, item: self.reload_page()),
