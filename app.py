@@ -60,6 +60,8 @@ DEFAULT_CONFIG = {
     "accent_color": "#2ECC87",
     "text_color": "",
     "subtext_color": "",
+    "display_date_mode": "today",
+    "custom_date": "",
 }
 
 # Win32 constants
@@ -132,18 +134,29 @@ EXTRACT_TODAY_EVENTS_JS = r"""
       return JSON.stringify({ status: 'login', events: [] });
     }
 
+    const targetIso = "__TARGET_ISO__";
     const now = new Date();
-    const yyyy = now.getFullYear();
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const dd = String(now.getDate()).padStart(2, '0');
-    const iso = `${yyyy}-${mm}-${dd}`;
+    const fallbackIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const iso = /^\d{4}-\d{2}-\d{2}$/.test(targetIso) ? targetIso : fallbackIso;
+    const [tY, tM, tD] = iso.split('-').map(Number);
 
     const cell = document.querySelector(`[data-drop-cell-date="${iso}"]`)
       || document.querySelector(`[data-date="${iso}"]`);
 
-    if (!cell) {
-      return JSON.stringify({ status: 'loading', date: iso, events: [] });
-    }
+    // Always locate React Query cache from any calendar node so we can read today's events even when viewing another month
+    const anchor = cell || document.querySelector('[data-drop-cell-date], [data-date]') || document.querySelector('#root') || document.body;
+    let qc = null;
+    try {
+      const fkRoot = anchor && Object.keys(anchor).find(k => k.startsWith('__reactFiber'));
+      let rf = fkRoot ? anchor[fkRoot] : null;
+      for (let d = 0; d < 80 && rf; d++, rf = rf.return) {
+        const rp = rf.memoizedProps;
+        if (rp && rp.client && typeof rp.client.getQueryCache === 'function') {
+          qc = rp.client.getQueryCache();
+          break;
+        }
+      }
+    } catch (_) {}
 
     function dtToDateStr(dt, isAllDay) {
       if (!dt) return '';
@@ -153,6 +166,13 @@ EXTRACT_TODAY_EVENTS_JS = r"""
           if (s && s.length >= 10) return s.slice(0, 10);
         }
         return `${dt.year}-${String(dt.month).padStart(2, '0')}-${String(dt.day).padStart(2, '0')}`;
+      }
+      if (typeof dt === 'number') {
+        const d = new Date(dt);
+        if (!isNaN(d.getTime())) {
+          if (isAllDay) return d.toISOString().slice(0, 10);
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
       }
       const s = String(dt);
       return s.length >= 10 ? s.slice(0, 10) : '';
@@ -170,59 +190,13 @@ EXTRACT_TODAY_EVENTS_JS = r"""
       return '';
     }
 
-    // Locate TimeTree's calendar events array directly from React fiber (zero layout reflow).
-    // Prioritize non-day-number buttons (event bars rendered after the 35-42 day cells).
-    let rawEvents = null;
-    const scope = cell.closest('main') || document;
-    const allBtns = Array.from(scope.querySelectorAll('button'));
-    const priorityNodes = [];
-    for (let i = allBtns.length - 1; i >= 0; i--) {
-      const t = (allBtns[i].textContent || '').trim();
-      if (t && !/^\d{1,2}$/.test(t)) priorityNodes.push(allBtns[i]);
-    }
-    priorityNodes.push(cell);
-    for (let i = 0; i < priorityNodes.length && !rawEvents; i++) {
-      const node = priorityNodes[i];
-      const fk = Object.keys(node).find(k => k.startsWith('__reactFiber'));
-      let f = fk ? node[fk] : null;
-      for (let d = 0; d < 24 && f; d++, f = f.return) {
-        const p = f.memoizedProps;
-        if (!p || typeof p !== 'object') continue;
-        if (Array.isArray(p.events)) {
-          if (p.events.length === 0 && 'startWeekday' in p) {
-            rawEvents = p.events;
-            break;
-          }
-          if (p.events.length > 0) {
-            const first = p.events[0];
-            if (first && typeof first === 'object' && 'title' in first && 'startAt' in first && 'endAt' in first && !('workday' in first)) {
-              rawEvents = p.events;
-              break;
-            }
-          }
-        }
-      }
-    }
-
-    if (!rawEvents) {
-      return JSON.stringify({ status: 'loading', date: iso, events: [] });
-    }
-
     // Build creator-name lookup from React Query cache (calendar_users + sqlite events)
     const userByCalAndId = {};
     const userById = {};
     const authorByEventId = {};
+    let cachedTodayMonthEvents = null;
+    const todayMs = new Date(tY, tM - 1, tD, 12, 0, 0).getTime();
     try {
-      const fkRoot = Object.keys(cell).find(k => k.startsWith('__reactFiber'));
-      let rf = fkRoot ? cell[fkRoot] : null;
-      let qc = null;
-      for (let d = 0; d < 80 && rf; d++, rf = rf.return) {
-        const rp = rf.memoizedProps;
-        if (rp && rp.client && typeof rp.client.getQueryCache === 'function') {
-          qc = rp.client.getQueryCache();
-          break;
-        }
-      }
       if (qc) {
         for (const q of qc.getAll()) {
           const k = q.queryKey;
@@ -251,6 +225,11 @@ EXTRACT_TODAY_EVENTS_JS = r"""
           const k = q.queryKey;
           const d = q.state && q.state.data;
           if (Array.isArray(k) && k[0] === 'sqlite' && k[1] === 'events' && k[2] === 'duration' && Array.isArray(d)) {
+            const params = k[3];
+            if (params && typeof params.startAt === 'number' && typeof params.endAt === 'number'
+                && todayMs >= params.startAt && todayMs <= params.endAt) {
+              cachedTodayMonthEvents = d;
+            }
             for (const se of d) {
               if (!se || se.authorId == null) continue;
               const calKey = `${se.calendarId}:${se.authorId}`;
@@ -264,6 +243,51 @@ EXTRACT_TODAY_EVENTS_JS = r"""
         }
       }
     } catch (_) {}
+
+    // Primary: read expanded events from current month's calendar grid if today's cell is visible
+    let rawEvents = null;
+    if (cell) {
+      const scope = cell.closest('main') || document;
+      const allBtns = Array.from(scope.querySelectorAll('button'));
+      const priorityNodes = [];
+      for (let i = allBtns.length - 1; i >= 0; i--) {
+        const t = (allBtns[i].textContent || '').trim();
+        if (t && !/^\d{1,2}$/.test(t)) priorityNodes.push(allBtns[i]);
+      }
+      priorityNodes.push(cell);
+      for (let i = 0; i < priorityNodes.length && !rawEvents; i++) {
+        const node = priorityNodes[i];
+        const fk = Object.keys(node).find(k => k.startsWith('__reactFiber'));
+        let f = fk ? node[fk] : null;
+        for (let d = 0; d < 24 && f; d++, f = f.return) {
+          const p = f.memoizedProps;
+          if (!p || typeof p !== 'object') continue;
+          if (Array.isArray(p.events)) {
+            if (p.events.length === 0 && 'startWeekday' in p) {
+              rawEvents = p.events;
+              break;
+            }
+            if (p.events.length > 0) {
+              const first = p.events[0];
+              if (first && typeof first === 'object' && 'title' in first && 'startAt' in first && 'endAt' in first && !('workday' in first)) {
+                rawEvents = p.events;
+                break;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Fallback when browsing another month: read today's cached month directly from React Query sqlite cache
+    if (!rawEvents && cachedTodayMonthEvents) {
+      rawEvents = cachedTodayMonthEvents;
+    }
+
+    if (!rawEvents) {
+      const hasAnyCell = Boolean(document.querySelector('[data-drop-cell-date], [data-date]'));
+      return JSON.stringify({ status: hasAnyCell ? 'need_month' : 'loading', date: iso, events: [] });
+    }
 
     const todayItems = [];
     const seen = new Set();
@@ -458,6 +482,11 @@ SETTINGS_OVERLAY_JS = r"""
       border-radius: 6px; padding: 3px 6px; font-size: 13px;
       appearance: auto !important; -webkit-appearance: auto !important;
     }
+    .tt-s-date {
+      background: #14171a !important; color: #fff !important; color-scheme: dark;
+      border: 1px solid rgba(255,255,255,0.25) !important;
+      border-radius: 6px; padding: 3px 8px; font-size: 12.5px; cursor: pointer;
+    }
     .tt-s-color-wrap { display: flex; align-items: center; gap: 6px; }
     .tt-s-color {
       width: 34px !important; height: 24px !important; border: 1px solid rgba(255,255,255,0.25) !important;
@@ -488,6 +517,18 @@ SETTINGS_OVERLAY_JS = r"""
       <div class="tt-s-head">
         <div class="tt-s-title"><span class="tt-s-dot"></span>TimeTree 小工具設定</div>
         <button class="tt-s-close" id="tt-s-x" title="關閉 (Esc)">✕</button>
+      </div>
+
+      <div class="tt-s-sec">
+        <h4>顯示日期</h4>
+        <div class="tt-s-row">
+          <div class="tt-s-color-wrap">
+            <button class="tt-s-btn" data-dmode="today">今天</button>
+            <button class="tt-s-btn" data-dmode="tomorrow">明天</button>
+            <button class="tt-s-btn" data-dmode="custom">指定日期</button>
+          </div>
+          <input type="date" class="tt-s-date" id="tt-s-date">
+        </div>
       </div>
 
       <div class="tt-s-sec">
@@ -590,10 +631,34 @@ SETTINGS_OVERLAY_JS = r"""
         || (act === 'move_left' && s.position_mode === 'left');
       btn.classList.toggle('active', isActive);
     });
+    backdrop.querySelectorAll('button[data-dmode]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.dmode === (s.display_date_mode || 'today'));
+    });
+    const dateInput = backdrop.querySelector('#tt-s-date');
+    if (dateInput) dateInput.value = s.effective_date || '';
   }
 
   if (api) {
     api.get_settings().then(fill);
+    backdrop.querySelectorAll('button[data-dmode]').forEach(btn => {
+      btn.onclick = () => {
+        const mode = btn.dataset.dmode;
+        const patch = { display_date_mode: mode };
+        if (mode === 'custom') {
+          const di = backdrop.querySelector('#tt-s-date');
+          if (di && di.value) patch.custom_date = di.value;
+        }
+        api.update_settings(patch).then(fill);
+      };
+    });
+    const dateInput = backdrop.querySelector('#tt-s-date');
+    if (dateInput) {
+      dateInput.onchange = (e) => {
+        if (e.target.value) {
+          api.update_settings({ display_date_mode: 'custom', custom_date: e.target.value }).then(fill);
+        }
+      };
+    }
     backdrop.querySelectorAll('input[data-k]').forEach(el => {
       el.onchange = () => api.update_settings({ [el.dataset.k]: el.checked }).then(fill);
     });
@@ -1365,17 +1430,43 @@ class TimeTreeWidgetsPanel:
             return
         self._position_taskbar_widget_ui(self._tb_rel_x)
 
+    def _get_target_date(self) -> datetime.date:
+        mode = str(self.cfg.get("display_date_mode", "today") or "today")
+        if mode == "tomorrow":
+            return datetime.date.today() + datetime.timedelta(days=1)
+        if mode == "custom":
+            raw = str(self.cfg.get("custom_date", "") or "").strip()
+            try:
+                return datetime.date.fromisoformat(raw)
+            except ValueError:
+                pass
+        return datetime.date.today()
+
+    def _get_target_date_prefix(self) -> str:
+        mode = str(self.cfg.get("display_date_mode", "today") or "today")
+        d = self._get_target_date()
+        if mode == "today" or d == datetime.date.today():
+            return "今日"
+        if mode == "tomorrow" or d == datetime.date.today() + datetime.timedelta(days=1):
+            return f"明日({d.month}/{d.day})"
+        return f"{d.month}/{d.day}"
+
     def _render_taskbar_text_ui(self):
         if self._tb_line1 is None or self._tb_line1.IsDisposed:
             return
+        prefix = self._get_target_date_prefix()
+        d = self._get_target_date()
         if self._today_status == "login":
             self._tb_line1.Text = "TimeTree 請點此登入"
-            self._tb_line2.Text = "登入後顯示今日行程"
+            self._tb_line2.Text = "登入後顯示行程"
         elif self._today_status == "loading":
-            self._tb_line1.Text = "TimeTree 同步今日行程..."
+            self._tb_line1.Text = f"TimeTree 同步{prefix}行程..."
             self._tb_line2.Text = "雙擊展開視窗"
+        elif self._today_status == "need_month":
+            self._tb_line1.Text = f"{d.year}/{d.month} 尚未載入"
+            self._tb_line2.Text = f"請在 TimeTree 翻到 {d.year}/{d.month}"
         elif not self._today_events:
-            self._tb_line1.Text = "今天無行程"
+            self._tb_line1.Text = f"{prefix}無行程"
             self._tb_line2.Text = "雙擊開啟 TimeTree"
         else:
             idx = self._event_idx % len(self._today_events)
@@ -1383,21 +1474,27 @@ class TimeTreeWidgetsPanel:
             total = len(self._today_events)
             self._tb_line1.Text = cur
             if total == 1:
-                self._tb_line2.Text = "今日 1 個行程"
+                self._tb_line2.Text = f"{prefix} 1 個行程"
             else:
-                self._tb_line2.Text = f"今日 {total} 個行程 ({idx + 1}/{total}) ⇅"
+                self._tb_line2.Text = f"{prefix} {total} 個行程 ({idx + 1}/{total}) ⇅"
 
     def refresh_today_events(self):
         def worker():
             try:
                 if not self.window or self.quitting:
                     return
-                raw = self.window.evaluate_js(EXTRACT_TODAY_EVENTS_JS)
+                target_iso = self._get_target_date().isoformat()
+                js = EXTRACT_TODAY_EVENTS_JS.replace("__TARGET_ISO__", target_iso)
+                raw = self.window.evaluate_js(js)
                 if raw:
                     data = json.loads(raw) if isinstance(raw, str) else raw
                     status = data.get("status", "ok")
                     evts = data.get("events", [])
                     if isinstance(evts, list):
+                        # If viewing another month in 'today' mode and today was already synced, keep today's events
+                        mode = str(self.cfg.get("display_date_mode", "today") or "today")
+                        if status == "need_month" and mode == "today" and self._today_status == "ok" and self._last_sync_date == datetime.date.today():
+                            return
                         self._today_status = status
                         self._today_raw_events = evts
                         self._format_today_events()
@@ -1532,9 +1629,19 @@ class TimeTreeWidgetsPanel:
             "zoom": float(self.cfg.get("zoom", 1.10)),
             "on_top": bool(self.cfg.get("on_top", False)),
             "autostart": is_autostart_enabled(),
+            "display_date_mode": str(self.cfg.get("display_date_mode", "today") or "today"),
+            "custom_date": str(self.cfg.get("custom_date", "") or ""),
+            "effective_date": self._get_target_date().isoformat(),
         }
 
     def apply_settings_patch(self, patch: dict):
+        date_changed = False
+        if "display_date_mode" in patch:
+            self.cfg["display_date_mode"] = str(patch["display_date_mode"] or "today")
+            date_changed = True
+        if "custom_date" in patch:
+            self.cfg["custom_date"] = str(patch["custom_date"] or "")
+            date_changed = True
         if "autostart" in patch:
             set_autostart(bool(patch["autostart"]))
         if "zoom" in patch:
@@ -1572,6 +1679,8 @@ class TimeTreeWidgetsPanel:
             self._apply_taskbar_style_ui()
 
         self._ui(apply_ui)
+        if date_changed:
+            self.refresh_today_events()
         if self.tray:
             self.tray.update_menu()
 
@@ -1583,6 +1692,7 @@ class TimeTreeWidgetsPanel:
                 "show_borders", "font_size", "accent_color", "text_color",
                 "subtext_color", "taskbar_width", "auto_width", "dock_to_tray",
                 "taskbar_widget", "zoom", "on_top",
+                "display_date_mode", "custom_date",
             )
         })
 
