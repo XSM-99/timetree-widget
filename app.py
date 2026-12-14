@@ -36,8 +36,8 @@ RUN_REG_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
 APP_DATA_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / APP_NAME
 WEBVIEW_DATA_DIR = APP_DATA_DIR / "WebView2Data"
 CONFIG_PATH = APP_DATA_DIR / "config.json"
-PROJECT_DIR = Path(__file__).resolve().parent
-ICON_PATH = PROJECT_DIR / "timetree_widget.ico"
+PROJECT_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+ICON_PATH = (APP_DATA_DIR / "timetree_widget.ico") if getattr(sys, "frozen", False) else (PROJECT_DIR / "timetree_widget.ico")
 
 DEFAULT_CONFIG = {
     "x": None,
@@ -471,6 +471,7 @@ def create_icon_image(size=64):
 
 def ensure_ico_file():
     if not ICON_PATH.exists():
+        ICON_PATH.parent.mkdir(parents=True, exist_ok=True)
         img = create_icon_image(256)
         img.save(ICON_PATH, format="ICO", sizes=[(256, 256), (64, 64), (32, 32), (16, 16)])
 
@@ -500,6 +501,8 @@ def save_config(cfg):
 
 
 def get_autostart_command():
+    if getattr(sys, "frozen", False):
+        return f'"{Path(sys.executable).resolve()}"'
     pythonw = Path(sys.executable).with_name("pythonw.exe")
     exe = str(pythonw if pythonw.exists() else Path(sys.executable))
     script = str(Path(__file__).resolve())

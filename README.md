@@ -36,7 +36,13 @@
 
 ## 安裝與啟動方式
 
-### 1. 下載專案並建立虛擬環境
+### 方式一：直接下載免安裝版（推薦，不需安裝 Python）
+
+1. 前往本專案的 **[Releases 頁面](https://github.com/XSM-99/timetree-widget/releases/latest)** 下載 **`TimeTreeWidget.exe`**。
+2. 直接雙擊 `TimeTreeWidget.exe` 即可啟動（首次執行若 Windows SmartScreen 跳出提示，點「其他資訊 → 仍要執行」即可）。
+3. 啟動後主視窗會自動隱藏在背景，雙擊工作列行程條（或按 `Alt + W`）開啟視窗並登入 TimeTree 帳號，之後即會自動記住登入狀態。
+
+### 方式二：從原始碼自行建置
 
 ```powershell
 git clone https://github.com/XSM-99/timetree-widget.git
@@ -45,8 +51,6 @@ python -m venv .venv
 .\.venv\Scripts\pip.exe install -r requirements.txt
 ```
 
-### 2. 編譯原生無黑窗啟動檔（選用，推薦）
-
 使用 Windows 內建的 C# 編譯器編譯 `TimeTree小工具.exe`（可釘選到工作列）：
 
 ```powershell
@@ -54,10 +58,6 @@ C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /target:winexe /
 ```
 
 編譯完成後直接雙擊 `TimeTree小工具.exe` 即可啟動（若不編譯，也可以直接執行 `.\.venv\Scripts\pythonw.exe app.py`）。
-
-### 3. 登入 TimeTree
-
-首次開啟時在視窗內登入你的 TimeTree 帳號，登入狀態會自動記住；之後只需登入一次，工作列便會自動同步目前開啟行事曆的今日行程。
 
 ---
 
