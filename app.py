@@ -1369,7 +1369,8 @@ class TimeTreeWidgetsPanel:
         self._tb_line2.Font = Drawing.Font("Microsoft JhengHei UI", sub_sz)
         self._tb_line2.ForeColor = fg_sub
 
-        show_line2 = bool(self.cfg.get("show_count_line", True))
+        has_events = bool(self._today_events)
+        show_line2 = bool(self.cfg.get("show_count_line", True)) and not (self._today_status == "ok" and not has_events)
         self._tb_line2.Visible = show_line2
         widget_h = int(self._tb_form.Height)
         text_w = int(self._tb_form.Width) - 28
@@ -1467,8 +1468,15 @@ class TimeTreeWidgetsPanel:
             self._tb_line2.Text = f"請在 TimeTree 翻到 {d.year}/{d.month}"
         elif not self._today_events:
             self._tb_line1.Text = f"{prefix}無行程"
-            self._tb_line2.Text = "雙擊開啟 TimeTree"
+            self._tb_line2.Text = ""
+            self._tb_line2.Visible = False
+            self._tb_line1.Location = Drawing.Point(14, 0)
+            self._tb_line1.Size = Drawing.Size(int(self._tb_form.Width) - 28, int(self._tb_form.Height))
         else:
+            show_line2 = bool(self.cfg.get("show_count_line", True))
+            if self._tb_line2.Visible != show_line2:
+                self._apply_taskbar_style_ui()
+                return
             idx = self._event_idx % len(self._today_events)
             cur = self._today_events[idx]
             total = len(self._today_events)
