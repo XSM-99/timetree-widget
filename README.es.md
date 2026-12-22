@@ -8,21 +8,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/XSM-99/timetree-widget/releases/latest">
-    <img src="https://img.shields.io/github/v/release/XSM-99/timetree-widget?style=for-the-badge&color=2ECC87&label=RELEASE" alt="Release">
-  </a>
-  <a href="https://github.com/XSM-99/timetree-widget/releases/latest">
-    <img src="https://img.shields.io/github/downloads/XSM-99/timetree-widget/total?style=for-the-badge&color=4CAF50&label=DOWNLOADS" alt="Downloads">
-  </a>
-  <a href="https://github.com/XSM-99/timetree-widget/stargazers">
-    <img src="https://img.shields.io/github/stars/XSM-99/timetree-widget?style=for-the-badge&color=0078D4&label=STARS" alt="Stars">
-  </a>
+  <a href="https://github.com/XSM-99/timetree-widget/releases/latest"><img src="https://img.shields.io/github/v/release/XSM-99/timetree-widget?style=for-the-badge&color=2ECC87&label=RELEASE" alt="Release"></a>
+  <a href="https://github.com/XSM-99/timetree-widget/releases/latest"><img src="https://img.shields.io/github/downloads/XSM-99/timetree-widget/total?style=for-the-badge&color=4CAF50&label=DOWNLOADS" alt="Downloads"></a>
+  <a href="https://github.com/XSM-99/timetree-widget/stargazers"><img src="https://img.shields.io/github/stars/XSM-99/timetree-widget?style=for-the-badge&color=0078D4&label=STARS" alt="Stars"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/PLATFORM-WINDOWS%2010%20%2F%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11">
-  <img src="https://img.shields.io/badge/PYTHON-3.10%2B-FFD43B?style=for-the-badge&logo=python&logoColor=306998" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/WEBVIEW2-EMBEDDED-2ECC87?style=for-the-badge" alt="WebView2">
+  <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=flat-square&logo=windows11&logoColor=white" alt="Windows 10/11">
+  <img src="https://img.shields.io/badge/Python-3.10%2B-FFD43B?style=flat-square&logo=python&logoColor=306998" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/WebView2-Embedded-2ECC87?style=flat-square" alt="WebView2">
 </p>
 
 # Widget de TimeTree para escritorio y barra de tareas de Windows
