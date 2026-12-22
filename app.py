@@ -62,6 +62,196 @@ DEFAULT_CONFIG = {
     "subtext_color": "",
     "display_date_mode": "today",
     "custom_date": "",
+    "language": "zh-TW",
+}
+
+I18N = {
+    "zh-TW": {
+        "fab_title": "工具列設定選項",
+        "fab_html": "工具列<br>設定選項",
+        "settings_title": "TimeTree 小工具設定",
+        "close_tip": "關閉 (Esc)",
+        "sec_lang": "語言 / Language",
+        "sec_date": "顯示日期",
+        "mode_today": "今天",
+        "mode_tomorrow": "明天",
+        "mode_custom": "指定日期",
+        "sec_display": "顯示內容",
+        "chk_creator": "建立者名字 (XX-行程)",
+        "chk_time": "起訖時間",
+        "chk_allday": "全天行程",
+        "chk_line2": "第二行行程數",
+        "chk_borders": "左右範圍邊線",
+        "sec_style": "外觀與顏色",
+        "lbl_accent": "邊線強調色",
+        "lbl_text": "主行程字色",
+        "lbl_subtext": "副標題字色",
+        "btn_auto": "自動",
+        "lbl_fontsize": "字體大小 (pt)",
+        "sec_pos": "位置與尺寸",
+        "chk_tb": "顯示工作列行程條",
+        "chk_dock": "磁吸緊貼系統匣 ^",
+        "chk_autow": "依最長行程自動加寬",
+        "lbl_basew": "基礎寬度 (px)",
+        "btn_left": "移到左側",
+        "btn_tray": "貼齊系統匣",
+        "sec_sys": "主視窗與系統",
+        "lbl_zoom": "網頁縮放 (%)",
+        "chk_ontop": "視窗總是置頂",
+        "chk_autostart": "開機自動啟動",
+        "btn_reset": "恢復預設值",
+        "btn_done": "完成",
+        "all_day": "全天",
+        "prefix_today": "今日",
+        "prefix_tomorrow": "明日({m}/{d})",
+        "login_l1": "TimeTree 請點此登入",
+        "login_l2": "登入後顯示行程",
+        "loading_l1": "TimeTree 同步{prefix}行程...",
+        "loading_l2": "雙擊展開視窗",
+        "need_month_l1": "{y}/{m} 尚未載入",
+        "need_month_l2": "請在 TimeTree 翻到 {y}/{m}",
+        "empty_l1": "{prefix}無行程",
+        "count_one": "{prefix} 1 個行程",
+        "count_many": "{prefix} {total} 個行程 ({idx}/{total}) ⇅",
+        "m_toggle": "顯示 / 隱藏視窗 (Alt+W)",
+        "m_settings": "設定...",
+        "m_sync": "立即更新行程",
+        "m_home": "回到行事曆首頁",
+        "m_reload": "重新整理",
+        "m_show_tb": "顯示工作列行程小工具",
+        "m_dock": "緊貼系統匣左側（自動跟隨）",
+        "m_left": "移到工作列左側",
+        "m_right": "移到工作列右側",
+        "m_hide_tb": "隱藏工作列行程條",
+        "m_ontop": "視窗總是置頂",
+        "m_zoom": "畫面縮放",
+        "m_autostart": "開機自動啟動",
+        "m_quit": "結束小工具",
+    },
+    "en": {
+        "fab_title": "Widget Settings",
+        "fab_html": "Widget<br>Settings",
+        "settings_title": "TimeTree Widget Settings",
+        "close_tip": "Close (Esc)",
+        "sec_lang": "Language",
+        "sec_date": "Display Date",
+        "mode_today": "Today",
+        "mode_tomorrow": "Tomorrow",
+        "mode_custom": "Custom",
+        "sec_display": "Display Content",
+        "chk_creator": "Creator Name (Name-Event)",
+        "chk_time": "Start & End Time",
+        "chk_allday": "All-Day Events",
+        "chk_line2": "Second Line (Count)",
+        "chk_borders": "Side Boundary Bars",
+        "sec_style": "Appearance & Colors",
+        "lbl_accent": "Accent Bar Color",
+        "lbl_text": "Event Text Color",
+        "lbl_subtext": "Subtitle Color",
+        "btn_auto": "Auto",
+        "lbl_fontsize": "Font Size (pt)",
+        "sec_pos": "Position & Size",
+        "chk_tb": "Show Taskbar Widget",
+        "chk_dock": "Snap to System Tray ^",
+        "chk_autow": "Auto-Widen for Long Events",
+        "lbl_basew": "Base Width (px)",
+        "btn_left": "Move Left",
+        "btn_tray": "Snap to Tray",
+        "sec_sys": "Window & System",
+        "lbl_zoom": "Web Zoom (%)",
+        "chk_ontop": "Always on Top",
+        "chk_autostart": "Start with Windows",
+        "btn_reset": "Reset Defaults",
+        "btn_done": "Done",
+        "all_day": "All day",
+        "prefix_today": "Today",
+        "prefix_tomorrow": "Tmrw({m}/{d})",
+        "login_l1": "Sign in to TimeTree",
+        "login_l2": "Double-click to sign in",
+        "loading_l1": "Syncing {prefix}...",
+        "loading_l2": "Double-click to open",
+        "need_month_l1": "{y}/{m} not loaded",
+        "need_month_l2": "Open {y}/{m} in TimeTree",
+        "empty_l1": "{prefix}: No events",
+        "count_one": "{prefix} • 1 event",
+        "count_many": "{prefix} • {total} events ({idx}/{total}) ⇅",
+        "m_toggle": "Show / Hide Window (Alt+W)",
+        "m_settings": "Settings...",
+        "m_sync": "Sync Events Now",
+        "m_home": "Calendar Home",
+        "m_reload": "Reload Page",
+        "m_show_tb": "Show Taskbar Widget",
+        "m_dock": "Snap to Tray (Auto-Follow)",
+        "m_left": "Move to Left",
+        "m_right": "Move to Right",
+        "m_hide_tb": "Hide Taskbar Widget",
+        "m_ontop": "Always on Top",
+        "m_zoom": "Zoom",
+        "m_autostart": "Start with Windows",
+        "m_quit": "Quit",
+    },
+    "ja": {
+        "fab_title": "ウィジェット設定",
+        "fab_html": "ウィジェット<br>設定",
+        "settings_title": "TimeTree ウィジェット設定",
+        "close_tip": "閉じる (Esc)",
+        "sec_lang": "言語 / Language",
+        "sec_date": "表示する日付",
+        "mode_today": "今日",
+        "mode_tomorrow": "明日",
+        "mode_custom": "日付指定",
+        "sec_display": "表示内容",
+        "chk_creator": "作成者名 (名前-予定)",
+        "chk_time": "開始・終了時間",
+        "chk_allday": "終日の予定",
+        "chk_line2": "2行目の件数表示",
+        "chk_borders": "左右の境界線",
+        "sec_style": "外観とカラー",
+        "lbl_accent": "アクセント色",
+        "lbl_text": "予定の文字色",
+        "lbl_subtext": "サブテキスト色",
+        "btn_auto": "自動",
+        "lbl_fontsize": "文字サイズ (pt)",
+        "sec_pos": "位置とサイズ",
+        "chk_tb": "タスクバー予定を表示",
+        "chk_dock": "トレイ左に吸着 ^",
+        "chk_autow": "長い予定に合わせて自動拡張",
+        "lbl_basew": "基本幅 (px)",
+        "btn_left": "左へ移動",
+        "btn_tray": "トレイに吸着",
+        "sec_sys": "ウィンドウとシステム",
+        "lbl_zoom": "表示倍率 (%)",
+        "chk_ontop": "常に最前面に表示",
+        "chk_autostart": "Windows起動時に自動起動",
+        "btn_reset": "初期設定に戻す",
+        "btn_done": "完了",
+        "all_day": "終日",
+        "prefix_today": "今日",
+        "prefix_tomorrow": "明日({m}/{d})",
+        "login_l1": "TimeTree にログイン",
+        "login_l2": "ダブルクリックで開く",
+        "loading_l1": "{prefix}の予定を同期中...",
+        "loading_l2": "ダブルクリックで開く",
+        "need_month_l1": "{y}/{m} 未読み込み",
+        "need_month_l2": "TimeTreeで {y}/{m} を表示",
+        "empty_l1": "{prefix}の予定なし",
+        "count_one": "{prefix} 1 件の予定",
+        "count_many": "{prefix} {total} 件の予定 ({idx}/{total}) ⇅",
+        "m_toggle": "ウィンドウ表示 / 非表示 (Alt+W)",
+        "m_settings": "設定...",
+        "m_sync": "今すぐ予定を同期",
+        "m_home": "カレンダーホーム",
+        "m_reload": "再読み込み",
+        "m_show_tb": "タスクバー予定を表示",
+        "m_dock": "トレイ左に吸着（自動追従）",
+        "m_left": "タスクバー左側へ",
+        "m_right": "タスクバー右側へ",
+        "m_hide_tb": "タスクバー予定を隠す",
+        "m_ontop": "常に最前面に表示",
+        "m_zoom": "表示倍率",
+        "m_autostart": "Windows起動時に自動起動",
+        "m_quit": "終了",
+    },
 }
 
 # Win32 constants
@@ -389,24 +579,33 @@ WATCH_EVENTS_JS = r"""
 
 SETTINGS_FAB_JS = r"""
 (function() {
-  if (document.getElementById('tt-settings-fab')) return true;
+  const fabTitle = __FAB_TITLE__;
+  const fabHtml = __FAB_HTML__;
+  let btn = document.getElementById('tt-settings-fab');
+  if (btn) {
+    btn.title = fabTitle;
+    btn.setAttribute('aria-label', fabTitle);
+    btn.innerHTML = '<span style="font-size:18px;line-height:1;">⚙</span><span style="font-size:9.5px;line-height:1.15;margin-top:2px;text-align:center;">' + fabHtml + '</span>';
+    return true;
+  }
   const refBtn = document.querySelector('button[aria-label="行事曆設定"]')
+    || document.querySelector('button[aria-label="Calendar Settings"]')
+    || document.querySelector('button[aria-label="カレンダー設定"]')
     || document.querySelector('[data-test-id="sidebar-notice-button"]')
     || document.querySelector('[data-test-id="sidebar-activity-button"]');
 
-  const btn = document.createElement('button');
+  btn = document.createElement('button');
   btn.id = 'tt-settings-fab';
   btn.type = 'button';
-  btn.title = '工具列設定選項';
-  btn.setAttribute('aria-label', '工具列設定選項');
+  btn.title = fabTitle;
+  btn.setAttribute('aria-label', fabTitle);
 
   if (refBtn && refBtn.parentElement) {
-    // Walk up if refBtn is wrapped in a single-item container so we append at the very bottom of the right toolbar
     let bar = refBtn.parentElement;
     if (bar.children.length === 1 && bar.parentElement && bar.parentElement.children.length > 1) {
       bar = bar.parentElement;
     }
-    btn.innerHTML = '<span style="font-size:18px;line-height:1;">⚙</span><span style="font-size:9.5px;line-height:1.15;margin-top:2px;text-align:center;">工具列<br>設定選項</span>';
+    btn.innerHTML = '<span style="font-size:18px;line-height:1;">⚙</span><span style="font-size:9.5px;line-height:1.15;margin-top:2px;text-align:center;">' + fabHtml + '</span>';
     btn.style.cssText = [
       'width:60px', 'height:60px', 'display:flex', 'flex-direction:column',
       'align-items:center', 'justify-content:center', 'padding:0', 'margin:0',
@@ -515,91 +714,100 @@ SETTINGS_OVERLAY_JS = r"""
   backdrop.innerHTML = `
     <div id="tt-settings-card">
       <div class="tt-s-head">
-        <div class="tt-s-title"><span class="tt-s-dot"></span>TimeTree 小工具設定</div>
-        <button class="tt-s-close" id="tt-s-x" title="關閉 (Esc)">✕</button>
+        <div class="tt-s-title"><span class="tt-s-dot"></span><span data-i18n="settings_title">TimeTree 小工具設定</span></div>
+        <button class="tt-s-close" id="tt-s-x" title="Close (Esc)">✕</button>
       </div>
 
       <div class="tt-s-sec">
-        <h4>顯示日期</h4>
+        <h4 data-i18n="sec_lang">語言 / Language</h4>
+        <div class="tt-s-color-wrap">
+          <button class="tt-s-btn" data-lang="zh-TW">繁體中文</button>
+          <button class="tt-s-btn" data-lang="en">English</button>
+          <button class="tt-s-btn" data-lang="ja">日本語</button>
+        </div>
+      </div>
+
+      <div class="tt-s-sec">
+        <h4 data-i18n="sec_date">顯示日期</h4>
         <div class="tt-s-row">
           <div class="tt-s-color-wrap">
-            <button class="tt-s-btn" data-dmode="today">今天</button>
-            <button class="tt-s-btn" data-dmode="tomorrow">明天</button>
-            <button class="tt-s-btn" data-dmode="custom">指定日期</button>
+            <button class="tt-s-btn" data-dmode="today" data-i18n="mode_today">今天</button>
+            <button class="tt-s-btn" data-dmode="tomorrow" data-i18n="mode_tomorrow">明天</button>
+            <button class="tt-s-btn" data-dmode="custom" data-i18n="mode_custom">指定日期</button>
           </div>
           <input type="date" class="tt-s-date" id="tt-s-date">
         </div>
       </div>
 
       <div class="tt-s-sec">
-        <h4>顯示內容</h4>
+        <h4 data-i18n="sec_display">顯示內容</h4>
         <div class="tt-s-grid">
-          <label class="tt-s-chk"><input type="checkbox" data-k="show_creator">建立者名字 (XX-行程)</label>
-          <label class="tt-s-chk"><input type="checkbox" data-k="show_time">起訖時間</label>
-          <label class="tt-s-chk"><input type="checkbox" data-k="show_all_day">全天行程</label>
-          <label class="tt-s-chk"><input type="checkbox" data-k="show_count_line">第二行行程數</label>
-          <label class="tt-s-chk"><input type="checkbox" data-k="show_borders">左右範圍邊線</label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="show_creator"><span data-i18n="chk_creator">建立者名字 (XX-行程)</span></label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="show_time"><span data-i18n="chk_time">起訖時間</span></label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="show_all_day"><span data-i18n="chk_allday">全天行程</span></label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="show_count_line"><span data-i18n="chk_line2">第二行行程數</span></label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="show_borders"><span data-i18n="chk_borders">左右範圍邊線</span></label>
         </div>
       </div>
 
       <div class="tt-s-sec">
-        <h4>外觀與顏色</h4>
+        <h4 data-i18n="sec_style">外觀與顏色</h4>
         <div class="tt-s-row">
-          <span>邊線強調色</span>
+          <span data-i18n="lbl_accent">邊線強調色</span>
           <div class="tt-s-color-wrap"><input type="color" class="tt-s-color" data-c="accent_color"></div>
         </div>
         <div class="tt-s-row">
-          <span>主行程字色</span>
+          <span data-i18n="lbl_text">主行程字色</span>
           <div class="tt-s-color-wrap">
             <input type="color" class="tt-s-color" data-c="text_color">
-            <button class="tt-s-btn" data-auto="text_color">自動</button>
+            <button class="tt-s-btn" data-auto="text_color" data-i18n="btn_auto">自動</button>
           </div>
         </div>
         <div class="tt-s-row">
-          <span>副標題字色</span>
+          <span data-i18n="lbl_subtext">副標題字色</span>
           <div class="tt-s-color-wrap">
             <input type="color" class="tt-s-color" data-c="subtext_color">
-            <button class="tt-s-btn" data-auto="subtext_color">自動</button>
+            <button class="tt-s-btn" data-auto="subtext_color" data-i18n="btn_auto">自動</button>
           </div>
         </div>
         <div class="tt-s-row">
-          <span>字體大小 (pt)</span>
+          <span data-i18n="lbl_fontsize">字體大小 (pt)</span>
           <input type="number" class="tt-s-num" data-n="font_size" min="8.5" max="16" step="0.5">
         </div>
       </div>
 
       <div class="tt-s-sec">
-        <h4>位置與尺寸</h4>
+        <h4 data-i18n="sec_pos">位置與尺寸</h4>
         <div class="tt-s-grid" style="margin-bottom:8px;">
-          <label class="tt-s-chk"><input type="checkbox" data-k="taskbar_widget">顯示工作列行程條</label>
-          <label class="tt-s-chk"><input type="checkbox" data-k="dock_to_tray">磁吸緊貼系統匣 ^</label>
-          <label class="tt-s-chk"><input type="checkbox" data-k="auto_width">依最長行程自動加寬</label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="taskbar_widget"><span data-i18n="chk_tb">顯示工作列行程條</span></label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="dock_to_tray"><span data-i18n="chk_dock">磁吸緊貼系統匣 ^</span></label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="auto_width"><span data-i18n="chk_autow">依最長行程自動加寬</span></label>
         </div>
         <div class="tt-s-row">
-          <span>基礎寬度 (px)</span>
+          <span data-i18n="lbl_basew">基礎寬度 (px)</span>
           <div class="tt-s-color-wrap">
             <input type="number" class="tt-s-num" data-n="taskbar_width" min="220" max="480" step="10">
-            <button class="tt-s-btn" data-act="move_left">移到左側</button>
-            <button class="tt-s-btn" data-act="dock_tray">貼齊系統匣</button>
+            <button class="tt-s-btn" data-act="move_left" data-i18n="btn_left">移到左側</button>
+            <button class="tt-s-btn" data-act="dock_tray" data-i18n="btn_tray">貼齊系統匣</button>
           </div>
         </div>
       </div>
 
       <div class="tt-s-sec">
-        <h4>主視窗與系統</h4>
+        <h4 data-i18n="sec_sys">主視窗與系統</h4>
         <div class="tt-s-row">
-          <span>網頁縮放 (%)</span>
+          <span data-i18n="lbl_zoom">網頁縮放 (%)</span>
           <input type="number" class="tt-s-num" data-n="zoom_pct" min="80" max="150" step="5">
         </div>
         <div class="tt-s-grid" style="margin-top:6px;">
-          <label class="tt-s-chk"><input type="checkbox" data-k="on_top">視窗總是置頂</label>
-          <label class="tt-s-chk"><input type="checkbox" data-k="autostart">開機自動啟動</label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="on_top"><span data-i18n="chk_ontop">視窗總是置頂</span></label>
+          <label class="tt-s-chk"><input type="checkbox" data-k="autostart"><span data-i18n="chk_autostart">開機自動啟動</span></label>
         </div>
       </div>
 
       <div class="tt-s-foot">
-        <button class="tt-s-btn" id="tt-s-reset">恢復預設值</button>
-        <button class="tt-s-btn primary" id="tt-s-done">完成</button>
+        <button class="tt-s-btn" id="tt-s-reset" data-i18n="btn_reset">恢復預設值</button>
+        <button class="tt-s-btn primary" id="tt-s-done" data-i18n="btn_done">完成</button>
       </div>
     </div>
   `;
@@ -634,12 +842,26 @@ SETTINGS_OVERLAY_JS = r"""
     backdrop.querySelectorAll('button[data-dmode]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.dmode === (s.display_date_mode || 'today'));
     });
+    backdrop.querySelectorAll('button[data-lang]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.lang === (s.language || 'zh-TW'));
+    });
+    if (s.i18n) {
+      backdrop.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.dataset.i18n;
+        if (s.i18n[k]) el.textContent = s.i18n[k];
+      });
+      const xBtn = backdrop.querySelector('#tt-s-x');
+      if (xBtn && s.i18n.close_tip) xBtn.title = s.i18n.close_tip;
+    }
     const dateInput = backdrop.querySelector('#tt-s-date');
     if (dateInput) dateInput.value = s.effective_date || '';
   }
 
   if (api) {
     api.get_settings().then(fill);
+    backdrop.querySelectorAll('button[data-lang]').forEach(btn => {
+      btn.onclick = () => api.update_settings({ language: btn.dataset.lang }).then(fill);
+    });
     backdrop.querySelectorAll('button[data-dmode]').forEach(btn => {
       btn.onclick = () => {
         const mode = btn.dataset.dmode;
@@ -958,6 +1180,7 @@ class TimeTreeWidgetsPanel:
         self._tb_line2 = None
         self._tb_bar = None
         self._tb_end_bar = None
+        self._tb_ctx_items = {}
         self._tb_keep_top_timer = None
         self._tb_dragging = False
         self._tb_drag_moved = False
@@ -1000,6 +1223,14 @@ class TimeTreeWidgetsPanel:
     @property
     def form(self):
         return getattr(self.window, "native", None)
+
+    def _lang_dict(self) -> dict:
+        lang = str(self.cfg.get("language", "zh-TW") or "zh-TW")
+        return I18N.get(lang, I18N["zh-TW"])
+
+    def _t(self, key: str, **kw) -> str:
+        txt = self._lang_dict().get(key) or I18N["zh-TW"].get(key, key)
+        return txt.format(**kw) if kw else txt
 
     def _ui(self, fn):
         f = self.form
@@ -1166,19 +1397,21 @@ class TimeTreeWidgetsPanel:
 
         # Right-click context menu on taskbar widget
         ctx = WinForms.ContextMenuStrip()
+        self._tb_ctx_items = {}
 
-        def add_ctx_item(label, fn):
-            item = WinForms.ToolStripMenuItem(label)
+        def add_ctx_item(i18n_key, fn):
+            item = WinForms.ToolStripMenuItem(self._t(i18n_key))
             item.Click += lambda s, e: fn()
             ctx.Items.Add(item)
+            self._tb_ctx_items[i18n_key] = item
 
-        add_ctx_item("設定...", self.open_settings)
-        add_ctx_item("立即更新今日行程", self.refresh_today_events)
-        add_ctx_item("緊貼系統匣左側（自動跟隨）", self.enable_dock_to_tray)
-        add_ctx_item("移到工作列左側", lambda: self.move_taskbar_widget("left"))
-        add_ctx_item("移到工作列右側", lambda: self.move_taskbar_widget("right"))
-        add_ctx_item("隱藏工作列行程條", self.toggle_taskbar_widget)
-        add_ctx_item("結束小工具", self.quit_app)
+        add_ctx_item("m_settings", self.open_settings)
+        add_ctx_item("m_sync", self.refresh_today_events)
+        add_ctx_item("m_dock", self.enable_dock_to_tray)
+        add_ctx_item("m_left", lambda: self.move_taskbar_widget("left"))
+        add_ctx_item("m_right", lambda: self.move_taskbar_widget("right"))
+        add_ctx_item("m_hide_tb", self.toggle_taskbar_widget)
+        add_ctx_item("m_quit", self.quit_app)
         tbf.ContextMenuStrip = ctx
         line1.ContextMenuStrip = ctx
         line2.ContextMenuStrip = ctx
@@ -1339,7 +1572,7 @@ class TimeTreeWidgetsPanel:
                 if not title:
                     continue
                 creator = str(item.get("creator") or "").strip()
-                time_str = str(item.get("time") or "").strip()
+                time_str = self._t("all_day") if item.get("isAllDay") else str(item.get("time") or "").strip()
                 text = f"{creator}-{title}" if (show_creator and creator) else title
                 if show_time and time_str:
                     text = f"{text}  {time_str}"
@@ -1447,9 +1680,9 @@ class TimeTreeWidgetsPanel:
         mode = str(self.cfg.get("display_date_mode", "today") or "today")
         d = self._get_target_date()
         if mode == "today" or d == datetime.date.today():
-            return "今日"
+            return self._t("prefix_today")
         if mode == "tomorrow" or d == datetime.date.today() + datetime.timedelta(days=1):
-            return f"明日({d.month}/{d.day})"
+            return self._t("prefix_tomorrow", m=d.month, d=d.day)
         return f"{d.month}/{d.day}"
 
     def _render_taskbar_text_ui(self):
@@ -1458,16 +1691,16 @@ class TimeTreeWidgetsPanel:
         prefix = self._get_target_date_prefix()
         d = self._get_target_date()
         if self._today_status == "login":
-            self._tb_line1.Text = "TimeTree 請點此登入"
-            self._tb_line2.Text = "登入後顯示行程"
+            self._tb_line1.Text = self._t("login_l1")
+            self._tb_line2.Text = self._t("login_l2")
         elif self._today_status == "loading":
-            self._tb_line1.Text = f"TimeTree 同步{prefix}行程..."
-            self._tb_line2.Text = "雙擊展開視窗"
+            self._tb_line1.Text = self._t("loading_l1", prefix=prefix)
+            self._tb_line2.Text = self._t("loading_l2")
         elif self._today_status == "need_month":
-            self._tb_line1.Text = f"{d.year}/{d.month} 尚未載入"
-            self._tb_line2.Text = f"請在 TimeTree 翻到 {d.year}/{d.month}"
+            self._tb_line1.Text = self._t("need_month_l1", y=d.year, m=d.month)
+            self._tb_line2.Text = self._t("need_month_l2", y=d.year, m=d.month)
         elif not self._today_events:
-            self._tb_line1.Text = f"{prefix}無行程"
+            self._tb_line1.Text = self._t("empty_l1", prefix=prefix)
             self._tb_line2.Text = ""
             self._tb_line2.Visible = False
             self._tb_line1.Location = Drawing.Point(14, 0)
@@ -1482,9 +1715,9 @@ class TimeTreeWidgetsPanel:
             total = len(self._today_events)
             self._tb_line1.Text = cur
             if total == 1:
-                self._tb_line2.Text = f"{prefix} 1 個行程"
+                self._tb_line2.Text = self._t("count_one", prefix=prefix)
             else:
-                self._tb_line2.Text = f"{prefix} {total} 個行程 ({idx + 1}/{total}) ⇅"
+                self._tb_line2.Text = self._t("count_many", prefix=prefix, total=total, idx=idx + 1)
 
     def refresh_today_events(self):
         def worker():
@@ -1518,7 +1751,12 @@ class TimeTreeWidgetsPanel:
         try:
             if self.window and not self.quitting:
                 self.window.evaluate_js(WATCH_EVENTS_JS)
-                self.window.evaluate_js(SETTINGS_FAB_JS)
+                fab_js = (
+                    SETTINGS_FAB_JS
+                    .replace("__FAB_TITLE__", json.dumps(self._t("fab_title")))
+                    .replace("__FAB_HTML__", json.dumps(self._t("fab_html")))
+                )
+                self.window.evaluate_js(fab_js)
         except Exception:
             pass
 
@@ -1640,10 +1878,16 @@ class TimeTreeWidgetsPanel:
             "display_date_mode": str(self.cfg.get("display_date_mode", "today") or "today"),
             "custom_date": str(self.cfg.get("custom_date", "") or ""),
             "effective_date": self._get_target_date().isoformat(),
+            "language": str(self.cfg.get("language", "zh-TW") or "zh-TW"),
+            "i18n": self._lang_dict(),
         }
 
     def apply_settings_patch(self, patch: dict):
         date_changed = False
+        lang_changed = False
+        if "language" in patch and str(patch["language"]) in I18N:
+            self.cfg["language"] = str(patch["language"])
+            lang_changed = True
         if "display_date_mode" in patch:
             self.cfg["display_date_mode"] = str(patch["display_date_mode"] or "today")
             date_changed = True
@@ -1684,9 +1928,15 @@ class TimeTreeWidgetsPanel:
                 self._tb_form.Show() if vis else self._tb_form.Hide()
             if bool(self.cfg.get("dock_to_tray", True)):
                 self._dock_next_to_tray_ui()
+            if lang_changed:
+                for k, item in self._tb_ctx_items.items():
+                    if not item.IsDisposed:
+                        item.Text = self._t(k)
             self._apply_taskbar_style_ui()
 
         self._ui(apply_ui)
+        if lang_changed:
+            threading.Thread(target=self._install_event_watcher, daemon=True).start()
         if date_changed:
             self.refresh_today_events()
         if self.tray:
@@ -1926,50 +2176,50 @@ class TimeTreeWidgetsPanel:
 
         menu = pystray.Menu(
             pystray.MenuItem(
-                "顯示 / 隱藏視窗 (Alt+W)",
+                lambda item: self._t("m_toggle"),
                 lambda icon, item: self.toggle_window(),
                 default=True,
             ),
-            pystray.MenuItem("設定...", lambda icon, item: self.open_settings()),
-            pystray.MenuItem("立即同步工作列今日行程", lambda icon, item: self.refresh_today_events()),
-            pystray.MenuItem("回到行事曆首頁", lambda icon, item: self.go_home()),
-            pystray.MenuItem("重新整理", lambda icon, item: self.reload_page()),
+            pystray.MenuItem(lambda item: self._t("m_settings"), lambda icon, item: self.open_settings()),
+            pystray.MenuItem(lambda item: self._t("m_sync"), lambda icon, item: self.refresh_today_events()),
+            pystray.MenuItem(lambda item: self._t("m_home"), lambda icon, item: self.go_home()),
+            pystray.MenuItem(lambda item: self._t("m_reload"), lambda icon, item: self.reload_page()),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(
-                "顯示工作列今日行程小工具",
+                lambda item: self._t("m_show_tb"),
                 lambda icon, item: self.toggle_taskbar_widget(),
                 checked=lambda item: bool(self.cfg.get("taskbar_widget", True)),
             ),
             pystray.MenuItem(
-                "緊貼系統匣左側（自動跟隨）",
+                lambda item: self._t("m_dock"),
                 lambda icon, item: self.toggle_dock_to_tray(),
                 checked=lambda item: bool(self.cfg.get("dock_to_tray", True)),
             ),
-            pystray.MenuItem("工作列行程條移到左側", lambda icon, item: self.move_taskbar_widget("left")),
-            pystray.MenuItem("工作列行程條移到右側", lambda icon, item: self.move_taskbar_widget("right")),
+            pystray.MenuItem(lambda item: self._t("m_left"), lambda icon, item: self.move_taskbar_widget("left")),
+            pystray.MenuItem(lambda item: self._t("m_right"), lambda icon, item: self.move_taskbar_widget("right")),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(
-                "視窗總是置頂",
+                lambda item: self._t("m_ontop"),
                 lambda icon, item: self.toggle_on_top(),
                 checked=lambda item: bool(self.cfg.get("on_top", False)),
             ),
             pystray.MenuItem(
-                "畫面縮放",
+                lambda item: self._t("m_zoom"),
                 pystray.Menu(
                     pystray.MenuItem("90%", make_zoom_action(0.90), checked=make_zoom_checked(0.90), radio=True),
                     pystray.MenuItem("100%", make_zoom_action(1.00), checked=make_zoom_checked(1.00), radio=True),
-                    pystray.MenuItem("110% (推薦)", make_zoom_action(1.10), checked=make_zoom_checked(1.10), radio=True),
+                    pystray.MenuItem("110%", make_zoom_action(1.10), checked=make_zoom_checked(1.10), radio=True),
                     pystray.MenuItem("120%", make_zoom_action(1.20), checked=make_zoom_checked(1.20), radio=True),
                     pystray.MenuItem("130%", make_zoom_action(1.30), checked=make_zoom_checked(1.30), radio=True),
                 ),
             ),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(
-                "開機自動啟動",
+                lambda item: self._t("m_autostart"),
                 lambda icon, item: self.toggle_autostart(),
                 checked=lambda item: is_autostart_enabled(),
             ),
-            pystray.MenuItem("結束小工具", lambda icon, item: self.quit_app()),
+            pystray.MenuItem(lambda item: self._t("m_quit"), lambda icon, item: self.quit_app()),
         )
 
         self.tray = pystray.Icon(
