@@ -1,7 +1,10 @@
 <p align="center">
   <a href="README.md">🇹🇼 繁體中文</a> |
   <a href="README.en.md"><strong>🇺🇸 English</strong></a> |
-  <a href="README.ja.md">🇯🇵 日本語</a>
+  <a href="README.ja.md">🇯🇵 日本語</a> |
+  <a href="README.ko.md">🇰🇷 한국어</a> |
+  <a href="README.es.md">🇪🇸 Español</a> |
+  <a href="README.de.md">🇩🇪 Deutsch</a>
 </p>
 
 <p align="center">
@@ -39,7 +42,7 @@ A lightweight Windows 10/11 TimeTree desktop widget powered by Microsoft Edge We
   - Auto-hides during fullscreen apps/videos; real-time background sync even when hidden, plus automatic midnight & cross-month updates.
 - **Built-in In-Browser Settings Panel**
   - Docked neatly at the bottom of TimeTree's right toolbar (and accessible via taskbar/tray right-click), with instant live preview:
-    - **Language**: Switch live between **繁體中文 / English / 日本語**.
+    - **Language**: Switch live between **繁體中文 / English / 日本語 / 한국어 / Español / Deutsch**.
     - **Display Date**: Switch between Today / Tomorrow / Custom Date (with date picker); browsing other months never wipes your widget.
     - **Display Content**: Creator name, start/end time, all-day events, second-line count, and side boundary bars.
     - **Appearance & Colors**: Accent bar color, event text color, subtitle color (native color picker + Auto), and font size (`8.5–16 pt`).

@@ -1,7 +1,10 @@
 <p align="center">
   <a href="README.md">🇹🇼 繁體中文</a> |
   <a href="README.en.md">🇺🇸 English</a> |
-  <a href="README.ja.md"><strong>🇯🇵 日本語</strong></a>
+  <a href="README.ja.md"><strong>🇯🇵 日本語</strong></a> |
+  <a href="README.ko.md">🇰🇷 한국어</a> |
+  <a href="README.es.md">🇪🇸 Español</a> |
+  <a href="README.de.md">🇩🇪 Deutsch</a>
 </p>
 
 <p align="center">
@@ -39,7 +42,7 @@ Microsoft Edge WebView2 を内蔵した軽量の Windows 10/11 向け TimeTree �
   - フルスクリーン再生時は自動非表示。バックグラウンドでもリアルタイム同期し、日付変更（00:00）や月跨ぎも自動更新します。
 - **ブラウザ内蔵「ウィジェット設定」パネル**
   - TimeTree 右側ツールバーの最下部に配置（タスクバー／トレイ右クリックからも起動可能）、変更は即時反映されます：
-    - **言語切替**：**繁體中文 / English / 日本語** をリアルタイム切替。
+    - **言語切替**：**繁體中文 / English / 日本語 / 한국어 / Español / Deutsch** をリアルタイム切替。
     - **表示日付**：「今日 / 明日 / 日付指定」を切替可能。別月を閲覧してもタスクバーの予定は消えません。
     - **表示内容**：作成者名、開始・終了時間、終日予定、2行目の件数、左右の境界線。
     - **外観とカラー**：アクセント色、予定文字色、サブ文字色（カラーピッカー＋自動）、文字サイズ（`8.5–16 pt`）。

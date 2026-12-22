@@ -1,7 +1,10 @@
 <p align="center">
   <a href="README.md"><strong>🇹🇼 繁體中文</strong></a> |
   <a href="README.en.md">🇺🇸 English</a> |
-  <a href="README.ja.md">🇯🇵 日本語</a>
+  <a href="README.ja.md">🇯🇵 日本語</a> |
+  <a href="README.ko.md">🇰🇷 한국어</a> |
+  <a href="README.es.md">🇪🇸 Español</a> |
+  <a href="README.de.md">🇩🇪 Deutsch</a>
 </p>
 
 <p align="center">
@@ -39,7 +42,7 @@
   - 全螢幕看影片或玩遊戲時自動隱藏；不論主視窗開啟或隱藏，行事曆增減皆會即時同步，跨日與跨月（如 `12/31 → 1/1`）亦自動更新。
 - **瀏覽器內建「工具列設定選項」面板**
   - 直接整合於 TimeTree 右側工具列最下方（亦可由工作列／系統匣右鍵開啟），所有調整即時生效並存檔：
-    - **多國語言**：支援 **繁體中文 / English / 日本語** 即時切換。
+    - **多國語言**：支援 **繁體中文 / English / 日本語 / 한국어 / Español / Deutsch** 即時切換。
     - **顯示日期**：快速切換「今天 / 明天 / 指定日期」（內建日期選擇器），且翻閱其他月份時不會清空工作列行程。
     - **顯示內容**：建立者名字（`XX-行程`）、起訖時間、全天行程、第二行行程數、左右範圍邊線。
     - **外觀與顏色**：邊線強調色、主行程字色、副標題字色（內建調色盤與自動跟隨）、字體大小（`8.5–16 pt`）。
@@ -77,6 +80,9 @@ C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /target:winexe /
 ---
 
 ## 更新日誌（Changelog）
+
+### 2026-12-22 (`v1.2.1`)
+- **擴充 6 國語言**：新增 **한국어（韓文）/ Español（西班牙文）/ Deutsch（德文）** 介面即時切換與多語系 README（`README.ko.md`、`README.es.md`、`README.de.md`）。
 
 ### 2026-12-22 (`v1.2.0`)
 - **內建多國語言切換**：於設定面板新增「語言 / Language」選項，支援 **繁體中文 / English / 日本語** 即時切換（涵蓋設定面板、右側按鈕、工作列行程條與系統匣選單）。
